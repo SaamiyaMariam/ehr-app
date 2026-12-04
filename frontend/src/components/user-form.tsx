@@ -1,5 +1,7 @@
 "use client";
 
+import { inputClass, labelClass } from "@/lib/ui";
+
 import { FormEvent, useState } from "react";
 import { User } from "@/types/user";
 
@@ -9,12 +11,6 @@ type Props = {
   includePassword?: boolean;
   onSubmit: (user: User) => Promise<void>;
 };
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500";
-
-const labelClass =
-  "mb-1 block text-sm font-medium text-slate-700";
 
 export default function UserForm({
   initialUser,
@@ -66,7 +62,7 @@ export default function UserForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           User Information
         </h2>
@@ -172,7 +168,7 @@ export default function UserForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Contact Information
         </h2>
@@ -229,7 +225,7 @@ export default function UserForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Address
         </h2>
@@ -273,7 +269,7 @@ export default function UserForm({
       </section>
 
       {includePassword && (
-        <section className="rounded-xl border bg-white p-6">
+        <section className="ui-card p-6">
           <h2 className="text-lg font-semibold text-slate-900">
             Login
           </h2>
@@ -301,7 +297,7 @@ export default function UserForm({
       <div className="flex justify-end">
         <button
           disabled={saving}
-          className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="ui-button ui-button-primary"
         >
           {saving ? "Saving..." : submitLabel}
         </button>

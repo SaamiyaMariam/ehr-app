@@ -5,6 +5,16 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { clearToken, getToken } from "@/lib/auth";
+import { Icon, type IconName } from "@/components/ui-icons";
+
+const modules: { href: string; title: string; description: string; icon: IconName }[] = [
+  { href: "/billing", title: "Billing", description: "Transactions, claims, payments and reports.", icon: "billing" },
+  { href: "/patients", title: "Patients", description: "Add, view, and update patient records.", icon: "patients" },
+  { href: "/users", title: "Users", description: "Add and manage your practice team.", icon: "users" },
+  { href: "/payers", title: "Payers", description: "Manage payers and insurance billing details.", icon: "payers" },
+  { href: "/settings/service-codes", title: "Service Codes", description: "Manage billing codes and standard rates.", icon: "codes" },
+  { href: "/settings/billing", title: "Billing Settings", description: "Set billing defaults and your claim profile.", icon: "settings" },
+];
 
 type User = {
   id: string;
@@ -12,6 +22,7 @@ type User = {
   last_name: string;
   username: string;
   email: string;
+  workspace_name: string;
 };
 
 export default function DashboardPage() {
@@ -43,8 +54,8 @@ export default function DashboardPage() {
       const me: User = await response.json();
       setUser(me);
 
-      // Accounts created by sign-up have no role until an administrator
-      // assigns one; the API then refuses all practice data.
+      // New workspace owners have every role; legacy staff retain their
+      // assigned permissions within the original practice.
       const rolesResponse = await fetch(`/api/users/${me.id}/roles`, {
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -67,15 +78,19 @@ export default function DashboardPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-
-      <div className="mx-auto max-w-7xl px-6 py-8">
-        <h2 className="text-2xl font-semibold text-slate-900">
-          Dashboard
-        </h2>
-
-        <p className="mt-1 text-slate-500">
-          Welcome, {user.first_name}.
-        </p>
+      <div className="mx-auto max-w-7xl px-6 py-10 sm:py-12">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="text-3xl font-semibold text-slate-900">Dashboard</h1>
+            <p className="mt-1 text-slate-500">
+              Welcome, {user.first_name}. Choose a module to get started.
+            </p>
+          </div>
+          <p className="inline-flex items-center gap-2 rounded-full border bg-white px-4 py-2 text-sm text-slate-600" data-testid="workspace-name">
+            <span className="h-1.5 w-1.5 rounded-full bg-slate-400" aria-hidden="true" />
+            {user.workspace_name}
+          </p>
+        </div>
 
         {roleCount === 0 && (
           <div role="status" className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900" data-testid="no-role-notice">
@@ -84,79 +99,14 @@ export default function DashboardPage() {
           </div>
         )}
 
-        <div className={`mt-8 grid gap-4 md:grid-cols-3 ${roleCount === 0 ? "hidden" : ""}`}>
-          <Link
-            href="/billing"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Billing
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Billing transactions, claims, payments and reports.
-            </p>
-          </Link>
-          <Link
-            href="/patients"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Patients
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Add, view, and update patient records.
-            </p>
-          </Link>
-          <Link
-            href="/users"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Users
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Add and manage users.
-            </p>
-          </Link>
-          <Link
-            href="/payers"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Payers
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Add and manage payers.
-            </p>
-          </Link>
-          <Link
-            href="/settings/service-codes"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Service Codes
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Add and manage billing service codes.
-            </p>
-          </Link>
-          <Link
-            href="/settings/billing"
-            className="rounded-xl border bg-white p-6 transition hover:shadow-sm"
-          >
-            <h3 className="font-semibold text-slate-900">
-              Billing Settings
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Practice billing defaults and claim profile.
-            </p>
-          </Link>
+        <div className={`mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${roleCount === 0 ? "hidden" : ""}`}>
+          {modules.map((module) => (
+            <Link key={module.href} href={module.href} className="ui-card ui-card-link module-card">
+              <span className="module-icon mb-7"><Icon name={module.icon} width="23" height="23" /></span>
+              <h2 className="text-lg font-semibold text-slate-900">{module.title}</h2>
+              <p className="mt-2 max-w-xs text-sm leading-relaxed text-slate-500">{module.description}</p>
+            </Link>
+          ))}
         </div>
       </div>
     </main>

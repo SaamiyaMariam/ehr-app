@@ -7,6 +7,12 @@ Electronic Health Record and billing application built with:
 - **Database:** PostgreSQL
 - **Local DB:** Docker
 
+New email/password registrations receive an empty private practice with access
+to every module. Users create their own training patients, payers, insurance,
+services and billing records. Employee records created inside a practice do not
+create additional login accounts. Existing records remain in the original
+practice. See [private workspace architecture](docs/BILLING_ARCHITECTURE.md#private-training-workspaces).
+
 ## Prerequisites
 
 Install:
@@ -72,6 +78,11 @@ npm run migration:run
 ```
 
 Run this on a fresh database before starting the application.
+
+The migration runner tracks applied files and supports existing databases too.
+Stop the API before upgrading an existing database and restart it afterwards.
+Migration 014 requires the database/schema owner to have CREATEROLE permission
+to provision the restricted database role used for workspace isolation.
 
 ## 4. Start Backend
 

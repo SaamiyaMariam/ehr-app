@@ -218,7 +218,7 @@ export default function RemittanceLines({
                       {line.date_of_service} · {line.service_code} · Billed {money(line.billed)} · Insurance balance {money(line.insurance_balance)}
                     </div>
                   </div>
-                  <button type="button" disabled={disabled} className="text-sm font-medium text-slate-700 underline" onClick={() => onChange(lines.filter((_, i) => i !== index))}>
+                  <button type="button" disabled={disabled} className="ui-text-link" onClick={() => onChange(lines.filter((_, i) => i !== index))}>
                     Remove
                   </button>
                 </div>

@@ -6,10 +6,12 @@ import (
 	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ehr-backend/internal/database"
 )
 
 type Handler struct {
-	db *pgxpool.Pool
+	db *database.Store
 }
 
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -31,7 +33,7 @@ func uniqueStrings(values []string) []string {
 }
 
 func NewHandler(db *pgxpool.Pool) *Handler {
-	return &Handler{db: db}
+	return &Handler{db: database.NewStore(db)}
 }
 
 type Role struct {
@@ -88,6 +90,19 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) GetUserRoles(w http.ResponseWriter, r *http.Request) {
 	userID := r.PathValue("id")
+	if !uuidPattern.MatchString(userID) {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	}
+	var exists bool
+	if err := h.db.QueryRow(r.Context(), `SELECT EXISTS(SELECT 1 FROM users WHERE id = $1)`, userID).Scan(&exists); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not load user roles")
+		return
+	}
+	if !exists {
+		writeError(w, http.StatusNotFound, "user not found")
+		return
+	}
 
 	rows, err := h.db.Query(
 		r.Context(),
@@ -173,6 +188,19 @@ func (h *Handler) UpdateUserRoles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	req.Roles = uniqueStrings(req.Roles)
+	// The personal workspace owner keeps every module available. Employee
+	// roles remain editable, but a learner cannot lock themselves out.
+	var ownerLosesAccess bool
+	if err := tx.QueryRow(r.Context(), `
+		SELECT EXISTS (SELECT 1 FROM workspaces WHERE owner_user_id = $1)
+		AND EXISTS (SELECT 1 FROM roles WHERE NOT (key = ANY($2)))`, userID, req.Roles).Scan(&ownerLosesAccess); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not update roles")
+		return
+	}
+	if ownerLosesAccess {
+		writeError(w, http.StatusConflict, "the workspace owner must retain access to all modules")
+		return
+	}
 
 	if _, err := tx.Exec(
 		r.Context(),

@@ -77,7 +77,7 @@ export default function FormDialog({ open, title, description, fields, confirmLa
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="form-dialog-title"
-      className="w-full max-w-lg rounded-xl p-0 backdrop:bg-slate-900/40"
+      className="w-full max-w-lg p-0"
     >
       <form onSubmit={submit} className="space-y-4 p-6">
         <h2 id="form-dialog-title" className="text-lg font-semibold text-slate-900">{title}</h2>

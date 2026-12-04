@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -95,15 +96,8 @@ export default function PayerPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href="/payers">
-            ← Back to Payers
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/payers">Payers</BackLink>
         {error && (
           <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">
             {error}
@@ -126,7 +120,7 @@ export default function PayerPage() {
               <button
                 type="button"
                 onClick={toggleStatus}
-                className="rounded-lg border px-4 py-2 text-sm font-medium"
+                className="ui-button ui-button-secondary"
               >
                 {payer.is_active
                   ? "Disable Payer"

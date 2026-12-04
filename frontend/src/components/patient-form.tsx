@@ -1,5 +1,7 @@
 "use client";
 
+import { inputClass, labelClass } from "@/lib/ui";
+
 import { FormEvent, useEffect, useState } from "react";
 import { Patient } from "@/types/patient";
 import { apiFetch } from "@/lib/api";
@@ -10,12 +12,6 @@ type Props = {
   submitLabel: string;
   onSubmit: (patient: Patient) => Promise<void>;
 };
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500";
-
-const labelClass =
-  "mb-1 block text-sm font-medium text-slate-700";
 
 export default function PatientForm({
   initialPatient,
@@ -80,7 +76,7 @@ export default function PatientForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Patient Information
         </h2>
@@ -184,7 +180,7 @@ export default function PatientForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Contact Information
         </h2>
@@ -294,7 +290,7 @@ export default function PatientForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Address
         </h2>
@@ -363,7 +359,7 @@ export default function PatientForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Demographics
         </h2>
@@ -400,7 +396,7 @@ export default function PatientForm({
           </div>
         </div>
       </section>
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Assigned Clinician
         </h2>
@@ -435,7 +431,7 @@ export default function PatientForm({
           </select>
         </div>
       </section>
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Documentation
         </h2>
@@ -505,7 +501,7 @@ export default function PatientForm({
       <div className="flex justify-end">
         <button
           disabled={saving}
-          className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="ui-button ui-button-primary"
         >
           {saving ? "Saving..." : submitLabel}
         </button>

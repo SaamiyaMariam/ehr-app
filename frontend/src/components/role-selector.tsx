@@ -50,19 +50,19 @@ export default function RoleSelector({
   }
 
   return (
-    <section className="rounded-xl border bg-white p-6">
+    <section className="ui-card p-6">
       <h2 className="text-lg font-semibold text-slate-900">
         Roles
       </h2>
 
       <div className="mt-5 grid gap-6 md:grid-cols-2">
         {groups.map((group) => (
-          <div key={group.title}>
+          <div key={group.title} className="role-group">
             <h3 className="mb-3 text-sm font-semibold text-slate-700">
               {group.title}
             </h3>
 
-            <div className="space-y-3">
+            <div className="space-y-1">
               {group.keys.map((key) => {
                 const role = getRole(key);
 
@@ -73,7 +73,7 @@ export default function RoleSelector({
                 return (
                   <label
                     key={role.key}
-                    className="flex items-center gap-3 text-sm text-slate-700"
+                    className="role-option flex items-center gap-3 text-sm text-slate-700"
                   >
                     <input
                       type="checkbox"

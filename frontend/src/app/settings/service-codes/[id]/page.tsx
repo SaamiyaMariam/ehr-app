@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -114,18 +115,8 @@ export default function ServiceCodePage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href="/settings/service-codes"
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Service Codes
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/settings/service-codes">Service Codes</BackLink>
         {loading && <p>Loading service code...</p>}
 
         {error && (
@@ -150,7 +141,7 @@ export default function ServiceCodePage() {
               <button
                 type="button"
                 onClick={toggleStatus}
-                className="rounded-lg border bg-white px-4 py-2 text-sm font-medium"
+                className="ui-button ui-button-secondary"
               >
                 {serviceCode.is_active
                   ? "Disable Service Code"

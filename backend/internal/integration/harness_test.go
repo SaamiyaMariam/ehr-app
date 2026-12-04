@@ -17,6 +17,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"golang.org/x/crypto/bcrypt"
 
 	"ehr-backend/internal/server"
 	"ehr-backend/internal/testdb"
@@ -34,6 +35,10 @@ var (
 func TestMain(m *testing.M) {
 	p, err := testdb.Open("integration")
 	if err != nil {
+		if strings.Contains(err.Error(), "apply ") || strings.Contains(err.Error(), "prepare schema:") {
+			fmt.Fprintln(os.Stderr, "integration: test database setup failed:", err)
+			os.Exit(1)
+		}
 		fmt.Fprintln(os.Stderr, "integration: DB-backed tests will be skipped:", err)
 		os.Exit(m.Run())
 	}
@@ -86,6 +91,9 @@ func (r response) JSON() any {
 // Get walks a dotted path ("payment.allocations.0.id") through the JSON body.
 func (r response) Get(path string) any {
 	cur := r.JSON()
+	if path == "" {
+		return cur
+	}
 
 	for _, part := range strings.Split(path, ".") {
 		switch node := cur.(type) {
@@ -199,22 +207,34 @@ func (r response) mustStatus(t testing.TB, want ...int) response {
 // Users
 // =========================================================
 
-// newUser signs up a fresh user through the API and grants the roles in SQL.
+// newUser creates legacy staff in the original workspace for role-specific
+// billing fixtures. Public signup now creates a separate, full-access practice;
+// that flow is exercised separately in workspaces_test.go.
 func newUser(t testing.TB, roles ...string) client {
 	t.Helper()
 	needDB(t)
 
 	name := unique("user")
 
-	res := (client{}).post(t, "/api/auth/signup", map[string]string{
-		"first_name": "Test", "last_name": strings.ToUpper(name[:1]) + name[1:],
-		"username": name, "email": name + "@example.test", "password": "correct-horse-battery",
-	}).mustStatus(t, http.StatusCreated)
-
-	userID := res.Str("user.id")
+	ctx := context.Background()
+	tx, err := pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer tx.Rollback(ctx)
+	var userID string
+	err = tx.QueryRow(ctx, `INSERT INTO users (first_name, last_name, username, email, password_hash)
+		VALUES ('Test', $1, $2, $3, $4) RETURNING id`, name, name, name+"@example.test", fixturePasswordHash).Scan(&userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO login_accounts
+		SELECT id, workspace_id, email, username, password_hash, is_active FROM users WHERE id = $1`, userID); err != nil {
+		t.Fatal(err)
+	}
 
 	if len(roles) > 0 {
-		if _, err := pool.Exec(
+		if _, err := tx.Exec(
 			context.Background(),
 			`INSERT INTO user_roles (user_id, role_id) SELECT $1, id FROM roles WHERE key = ANY($2) ON CONFLICT DO NOTHING`,
 			userID, roles,
@@ -222,9 +242,22 @@ func newUser(t testing.TB, roles ...string) client {
 			t.Fatal(err)
 		}
 	}
-
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	res := (client{}).post(t, "/api/auth/login", map[string]string{
+		"email": name + "@example.test", "password": "correct-horse-battery",
+	}).mustStatus(t, http.StatusOK)
 	return client{token: res.Str("token"), userID: userID}
 }
+
+var fixturePasswordHash = func() string {
+	hash, err := bcrypt.GenerateFromPassword([]byte("correct-horse-battery"), bcrypt.DefaultCost)
+	if err != nil {
+		panic(err)
+	}
+	return string(hash)
+}()
 
 // =========================================================
 // Billing fixture

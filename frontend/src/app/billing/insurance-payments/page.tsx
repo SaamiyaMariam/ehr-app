@@ -112,7 +112,7 @@ export default function InsurancePaymentsPage() {
 
         <ErrorBox message={error} />
 
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto ui-card">
           {!result ? (
             <div className="p-6 text-center text-slate-500">Loading insurance payments...</div>
           ) : result.items.length === 0 ? (

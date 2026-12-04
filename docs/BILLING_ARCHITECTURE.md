@@ -14,6 +14,53 @@ Related files: [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) (generated
 [`../scripts/check_billing_reconciliation.sql`](../scripts/check_billing_reconciliation.sql),
 [`../scripts/cleanup_e2e_data.sql`](../scripts/cleanup_e2e_data.sql).
 
+## Private training workspaces
+
+Migration `014_private_workspaces.sql` adds one private practice per public
+signup. Registration atomically creates the login identity, workspace, owner,
+all seven roles, default billing settings and an empty practice billing profile.
+It does not create sample patients, payers, services, charges or transactions.
+The dashboard and existing module forms remain the entry points. Records persist
+between logins. Resetting a workspace and inviting collaborators are not included.
+
+Every business table, including employees, junction rows, financial history and
+stored PDFs, carries `workspace_id`. Existing records and legacy login accounts
+remain together in the original practice; migration does not attempt to guess
+which historical record belonged to which person. Existing staff retain their
+roles. Every new signup starts a separate practice with full module access.
+
+Practice handlers use `database.Store`, not the privileged connection pool.
+Each operation/transaction runs with `SET LOCAL ROLE ehr_workspace_app` and a
+transaction-local workspace resolved from the authenticated login account.
+Client-supplied workspace identifiers are ignored. The restricted role is neither
+a table owner nor a superuser and has no BYPASSRLS permission. PostgreSQL row
+security filters reads and writes, composite foreign keys prevent relationships
+across practices, and aggregate views use `security_invoker` so balances, reports,
+CSV exports and PDF downloads obey the same boundary. Transaction-local settings
+are discarded before a connection returns to the pool. Missing workspace context
+fails closed. The connection pool's owner credentials are used only for login,
+atomic registration and operator commands; never give these credentials to users.
+
+`login_accounts` is a private credential directory. New records created through
+the Users module are training employees and do not create real login identities.
+They can be assigned roles and selected as clinicians within their practice.
+Employee emails/usernames and patient account numbers are unique within a practice;
+login emails/usernames remain globally unique. Credential edits/deactivation for
+actual login accounts synchronize atomically through a database trigger. The
+practice data role cannot read password hashes or the credential directory.
+The personal owner must retain all seven roles so they cannot lock themselves
+out of modules while practising employee role assignment.
+
+Apply the migration using `npm run migration:run` with the API stopped, then
+restart the API. The migration runner records applied filenames and adopts
+existing installations, so later runs do not replay old singleton inserts.
+The migration/operator database account must own the schema and be able to
+create the restricted NOLOGIN role and grant it to the API connection account.
+If migrations and the API use different database accounts, explicitly grant
+`ehr_workspace_app` to the API account; the authentication/provisioning pool also
+needs owner-level access to its schema. Schema changes and table/view grants for
+future modules must extend this boundary.
+
 ---
 
 ## 1. Entity relationships
@@ -282,8 +329,9 @@ See [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) for every route.
   reveals whether an account exists or is deactivated (only someone who proved
   the password is told the account is inactive). `JWT_SECRET` must be at least
   32 characters or the API refuses to start.
-- **Self sign-up accounts have no role and see no practice data** (403 on every
-  data route) until an administrator assigns a role.
+- **Public sign-up creates a private, full-access practice**. Legacy staff with
+  no role still receive 403 on data routes. Role checks apply within the resolved
+  workspace; a practice administrator has no access to another practice.
 - **Role assignment is administrator-only**; the last active administrator cannot
   be removed. Users can read / edit only their own record unless administrator.
 - **Seeded administrator**: migration `013_seed_full_access_admin.sql` creates
@@ -353,6 +401,8 @@ Plain SQL files in `backend/migrations/`, applied once and in order with `psql`
 | 010 insurance payments | remittances, allocations, adjustments, transfers, balance view v3 |
 | 011 balance engine | credits, patient balances, ledger events |
 | 012 patient statements | statements, charge aging view |
+| 013 seeded administrator | original-practice administrator |
+| 014 private workspaces | workspace ownership, login identities, row security, scoped relationships and settings |
 
 ```
 cd backend
@@ -368,7 +418,7 @@ and handlers**. DB tests **never touch your data**: `internal/testdb` drops and
 rebuilds a dedicated schema (`ehr_test_integration`) inside the development
 database from `backend/migrations/` and pins every connection's `search_path` to
 it. The database comes from `TEST_DATABASE_URL`, else `DATABASE_URL`, else
-`backend/.env`; if none is reachable the DB tests skip with a message. No
+`backend/.env`, then the root `.env`; if none is reachable the DB tests skip with a message. Migration/setup errors fail the suite. No
 superuser or second database is needed.
 
 Browser checks (`e2e/`, needs the API on :8080, the frontend on :3000, Google
@@ -386,8 +436,10 @@ to delete). It never touches records without the E2E marker.
 
 ## 17. Known limitations
 
-- Read access is staff-level: any user with any role can read any patient's
-  billing data (no per-clinician patient scoping). Tighten before real PHI.
+- Read access is staff-level within a workspace: any legacy staff member with
+  any role can read that workspace's billing data (no per-clinician scoping).
+  New learners are full-access owners of isolated practices. A live deployment
+  still requires its own access/security review.
 - The login throttle and JWT handling are single-instance, token in
   `localStorage` (move to HttpOnly cookies before production). A throttle keyed
   by email can be used to lock out a known account for 15 minutes; add per-IP

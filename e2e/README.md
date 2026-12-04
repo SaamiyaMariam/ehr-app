@@ -9,8 +9,8 @@ Prerequisites
 
 - API on `:8080` (`cd backend && set -a && . ./.env && set +a && go run ./cmd/api`)
 - Frontend on `:3000` (`cd frontend && npm run dev`)
-- `go` on `PATH` (the checks create the first administrator the way an
-  operator would, with `go run ./cmd/bootstrap-admin`)
+- Private-workspace migration 014 applied and the API restarted. Each signup
+  creates its own full-access practice; no administrator bootstrap is required.
 - Google Chrome (`E2E_BROWSER=msedge` for Edge, `E2E_HEADED=1` to watch)
 
 ```
@@ -21,6 +21,7 @@ node module11.mjs    # statements
 node module12.mjs    # dashboard / reports
 node module13.mjs    # secondary insurance
 node final.mjs       # the whole workflow (records named "E2E FINAL ...")
+node workspaces.mjs  # two real signups, empty workspaces, isolation and relogin
 ```
 
 Screenshots are written to `artifacts/` (git-ignored). Each script exits

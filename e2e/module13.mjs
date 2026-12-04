@@ -1,5 +1,6 @@
 // Module 13 browser check: secondary insurance lifecycle.
 import {
+  postInsurancePayment,
   BASE, api, assert, assertCards, createCharge, createClinician, createDiagnosis, createPatient, createPayer, createPolicy,
   createServiceCode, expectText, launch, login, must, recorder, shot, submittedClaim, uid, userWithRoles,
 } from "./lib.mjs";
@@ -38,8 +39,7 @@ async function postRemittanceUI(payerName, claimNumber, { amount, paid, deductib
   const line = page.getByTestId("remit-line-0");
   await line.locator('input[id^="paid-"]').fill(paid);
   if (deductible) await line.locator('input[id^="deductible-"]').fill(deductible);
-  await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-  await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/);
+  await postInsurancePayment(page);
 }
 
 let secondaryClaimId = "";
@@ -52,7 +52,7 @@ try {
 
   await r.step("primary payer adjudicates: pays $50, $20 deductible to the patient", async () => {
     await postRemittanceUI(primaryPayerName, primary.claim_number, { amount: "50.00", paid: "50.00", deductible: "20.00", reference: "CHK-M13-PRIMARY" });
-    await expectText(page, "Insurance payment posted");
+    await expectText(page, "Insurance payment of");
   });
 
   await r.step("primary claim page shows Secondary Eligible with policy and amount", async () => {
@@ -66,12 +66,16 @@ try {
   });
 
   await r.step("create the secondary claim (explicit action)", async () => {
-    await page.getByRole("button", { name: "Create Secondary Claim" }).click();
-    // The primary claim's own URL has the same shape; wait for a different claim.
-    await page.waitForURL((url) => /billing\/claims\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(primary.id), { timeout: 15000 });
+    const [created] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/next-sequence") && r.request().method() === "POST"),
+      page.getByRole("button", { name: "Create Secondary Claim" }).click(),
+    ]);
+    assert(created.ok(), "secondary creation failed");
+    secondaryClaimId = (await created.json()).id;
+    await page.waitForURL(/\/billing\/claims$/);
+    await page.goto(`${BASE}/billing/claims/${secondaryClaimId}`);
     await expectText(page, "Secondary");
     await expectText(page, secondaryPayerName);
-    secondaryClaimId = page.url().split("/").pop();
     const claim = await must(api("GET", `/api/claims/${secondaryClaimId}`, biller.token));
     secondaryNumber = claim.claim_number;
     assert(claim.sequence === "secondary" && claim.payer_id === secondaryPayer.id && claim.insurance_policy_id === secondaryPolicy.id, "secondary payer / policy");
@@ -132,9 +136,9 @@ try {
     assert(await page.getByRole("button", { name: "Create Tertiary Claim" }).isDisabled(), "tertiary button disabled");
   });
 
-  await r.step("wrong-role user cannot create a follow-on claim", async () => {
+  await r.step("another workspace cannot create a follow-on claim", async () => {
     const res = await api("POST", `/api/claims/${primary.id}/next-sequence`, scheduler.token, {});
-    assert(res.status === 403, `scheduler status ${res.status}`);
+    assert(res.status === 404, `other workspace status ${res.status}`);
     const anonymous = await api("POST", `/api/claims/${primary.id}/next-sequence`, null, {});
     assert(anonymous.status === 401, `anonymous status ${anonymous.status}`);
   });

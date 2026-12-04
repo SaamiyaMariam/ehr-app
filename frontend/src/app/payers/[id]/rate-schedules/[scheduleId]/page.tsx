@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -95,15 +96,8 @@ export default function RateSchedulePage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href={`/payers/${params.id}`} className="text-sm font-medium text-slate-600">
-            ← Back to Payer
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl space-y-5 px-6 py-8">
+        <BackLink href={`/payers/${params.id}`}>Payer</BackLink>
         {loading && <p>Loading rate schedule...</p>}
         <ErrorBox message={error} />
 

@@ -20,18 +20,18 @@ export default function BillingNav() {
   const pathname = usePathname();
 
   return (
-    <div className="border-b bg-white">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-6 py-4">
-        <nav aria-label="Billing" className="flex flex-wrap gap-x-5 gap-y-1 text-sm">
+    <div className="border-b bg-slate-100">
+      <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6">
+        <nav aria-label="Billing" className="billing-tabs">
           {links.map((link) => {
-            const active = pathname === link.href;
+            const active = pathname === link.href || (link.href !== "/billing" && pathname.startsWith(`${link.href}/`));
 
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={active ? "page" : undefined}
-                className={active ? "font-semibold text-slate-900 underline" : "text-slate-600 hover:text-slate-900"}
+                className="billing-tab"
               >
                 {link.label}
               </Link>

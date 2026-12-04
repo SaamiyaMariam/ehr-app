@@ -151,7 +151,7 @@ export default function PatientAgingPage() {
 
         <AgingTotalsCards totals={report?.totals ?? null} active={applied.bucket} onSelect={pickBucket} />
 
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto ui-card">
           {!report ? (
             <div className="p-6 text-center text-slate-500">Loading report...</div>
           ) : report.items.length === 0 ? (

@@ -70,7 +70,7 @@ export default function ConfirmDialog({
       ref={dialogRef}
       onClose={onClose}
       aria-labelledby="confirm-dialog-title"
-      className="w-full max-w-md rounded-xl p-0 backdrop:bg-slate-900/40"
+      className="w-full max-w-md p-0"
     >
       <form onSubmit={handleSubmit} className="space-y-4 p-6">
         <h2 id="confirm-dialog-title" className="text-lg font-semibold text-slate-900">
@@ -102,8 +102,8 @@ export default function ConfirmDialog({
           </button>
           <button
             disabled={busy}
-            className={`rounded-lg px-4 py-2 text-sm font-medium text-white disabled:opacity-50 ${
-              danger ? "bg-red-700" : "bg-slate-900"
+            className={`ui-button ${
+              danger ? "bg-red-700 text-white hover:bg-red-800" : "ui-button-primary"
             }`}
           >
             {busy ? "Working..." : confirmLabel}

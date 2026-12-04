@@ -1,5 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -101,7 +103,7 @@ export default function NewInsurancePaymentPage() {
       <BillingNav />
 
       <form onSubmit={submit} className="mx-auto max-w-7xl space-y-6 px-6 py-8">
-        <Link href="/billing/insurance-payments" className="text-sm font-medium text-slate-600">← Back to Insurance Payments</Link>
+        <BackLink href="/billing/insurance-payments">Insurance Payments</BackLink>
 
         <h1 className="text-2xl font-semibold text-slate-900">Enter Insurance Payment</h1>
 

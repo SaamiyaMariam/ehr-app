@@ -1253,7 +1253,7 @@ func (h *Handler) CreateInsurancePayment(w http.ResponseWriter, r *http.Request)
 			payer_id, payment_date, amount, payment_type, reference_number, notes, idempotency_key, created_by
 		)
 		VALUES ($1, $2::date, $3::numeric, $4, NULLIF($5, ''), NULLIF($6, ''), $7, $8)
-		ON CONFLICT (idempotency_key) DO NOTHING
+		ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
 		RETURNING id
 		`,
 		in.PayerID, in.PaymentDate, formatMoney(amount), in.PaymentType, in.ReferenceNumber, in.Notes, in.IdempotencyKey, nullIfEmpty(userID),

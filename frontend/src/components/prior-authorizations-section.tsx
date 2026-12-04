@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -115,7 +117,7 @@ export default function PriorAuthorizationsSection({
         {policyActive ? (
           <Link
             href={`${basePath}/new`}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="ui-button ui-button-primary"
           >
             Add Prior Authorization
           </Link>
@@ -138,7 +140,7 @@ export default function PriorAuthorizationsSection({
         </div>
       )}
 
-      <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+      <div className="mt-4 overflow-x-auto ui-card">
         {loading ? (
           <div className="p-8 text-center text-slate-500">
             Loading prior authorizations...
@@ -226,17 +228,12 @@ export default function PriorAuthorizationsSection({
                     </td>
 
                     <td className="whitespace-nowrap px-4 py-4 text-right">
-                      <Link
-                        href={`${basePath}/${authorization.id}`}
-                        className="font-medium text-slate-900 underline"
-                      >
-                        View / Edit
-                      </Link>
+                      <EditLink href={`${basePath}/${authorization.id}`} label="Edit prior authorization" />
 
                       <button
                         type="button"
                         onClick={() => toggleStatus(authorization)}
-                        className="ml-4 font-medium text-slate-900 underline"
+                        className="ml-4 ui-text-link"
                       >
                         {authorization.is_active ? "Disable" : "Enable"}
                       </button>

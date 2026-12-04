@@ -1,5 +1,9 @@
 "use client";
 
+import { inputClass } from "@/lib/ui";
+
+import { BackLink, EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -17,9 +21,6 @@ import {
   priorityLabel,
 } from "@/types/billing";
 import { Patient } from "@/types/patient";
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500";
 
 function formatCoverage(start: string, end: string) {
   if (!start && !end) {
@@ -194,18 +195,8 @@ export default function PatientBillingPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href={`/patients/${params.id}`}
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Patient
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href={`/patients/${params.id}`}>Patient</BackLink>
         {loading && <p>Loading billing...</p>}
 
         {error && (
@@ -226,10 +217,10 @@ export default function PatientBillingPage() {
               </p>
 
               <nav aria-label="Patient billing" className="mt-3 flex flex-wrap gap-4 text-sm">
-                <Link href={`/patients/${params.id}/billing/statements`} className="font-medium underline">
+                <Link href={`/patients/${params.id}/billing/statements`} className="ui-text-link">
                   Statements
                 </Link>
-                <Link href={`/patients/${params.id}/billing/superbills`} className="font-medium underline">
+                <Link href={`/patients/${params.id}/billing/superbills`} className="ui-text-link">
                   Superbills
                 </Link>
               </nav>
@@ -239,7 +230,7 @@ export default function PatientBillingPage() {
 
             <form
               onSubmit={saveSettings}
-              className="rounded-xl border bg-white p-6"
+              className="ui-card p-6"
             >
               <h2 className="text-lg font-semibold text-slate-900">
                 Billing Settings
@@ -270,7 +261,7 @@ export default function PatientBillingPage() {
               <div className="mt-4 flex justify-end">
                 <button
                   disabled={savingSettings}
-                  className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+                  className="ui-button ui-button-primary"
                 >
                   {savingSettings ? "Saving..." : "Save Billing Settings"}
                 </button>
@@ -285,7 +276,7 @@ export default function PatientBillingPage() {
 
                 <Link
                   href={`/patients/${params.id}/billing/insurance/new`}
-                  className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+                  className="ui-button ui-button-primary"
                 >
                   Add Insurance Policy
                 </Link>
@@ -303,7 +294,7 @@ export default function PatientBillingPage() {
                 </div>
               )}
 
-              <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+              <div className="mt-4 overflow-x-auto ui-card">
                 {policies.length === 0 ? (
                   <div className="p-8 text-center text-slate-500">
                     No insurance policies yet.
@@ -366,17 +357,12 @@ export default function PatientBillingPage() {
                           </td>
 
                           <td className="whitespace-nowrap px-5 py-4 text-right">
-                            <Link
-                              href={`/patients/${params.id}/billing/insurance/${policy.id}`}
-                              className="font-medium text-slate-900 underline"
-                            >
-                              View / Edit
-                            </Link>
+                            <EditLink href={`/patients/${params.id}/billing/insurance/${policy.id}`} label="Edit insurance policy" />
 
                             <button
                               type="button"
                               onClick={() => togglePolicyStatus(policy)}
-                              className="ml-4 font-medium text-slate-900 underline"
+                              className="ml-4 ui-text-link"
                             >
                               {policy.is_active ? "Disable" : "Enable"}
                             </button>

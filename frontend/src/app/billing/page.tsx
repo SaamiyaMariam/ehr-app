@@ -71,11 +71,11 @@ function DashboardCards() {
         key={card.key}
         href={card.href}
         data-testid={`dash-${card.key}`}
-        className={`rounded-xl border bg-white p-4 hover:border-slate-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 ${card.tone === "alert" ? "border-amber-300" : ""}`}
+        className={`ui-card ui-card-link metric-card ${card.tone === "alert" ? "metric-card-alert border-amber-300" : ""}`}
       >
-        <div className="text-sm text-slate-500">{card.label}</div>
-        <div className="mt-1 text-2xl font-semibold text-slate-900" data-testid={`dash-${card.key}-value`}>{card.value}</div>
-        {card.hint && <div className="mt-1 text-xs text-slate-500">{card.hint}</div>}
+        <div className="pr-3 text-sm text-slate-600">{card.label}</div>
+        <div className="mt-3 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums" data-testid={`dash-${card.key}-value`}>{card.value}</div>
+        {card.hint && <div className="mt-2 text-xs leading-relaxed text-slate-500">{card.hint}</div>}
       </Link>
     ));
 

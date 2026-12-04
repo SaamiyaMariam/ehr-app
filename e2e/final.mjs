@@ -1,12 +1,12 @@
 // FINAL end-to-end workflow in a real browser (Module 14).
 //
 // Every record is named "E2E FINAL ..." so it is easy to recognise and is
-// removed by scripts/cleanup_e2e_data.sql. Setup that an operator would do
-// outside the application (first administrator, the practice's NPI) goes
-// through the bootstrap command / API; everything else is driven through the UI.
+// removed by scripts/cleanup_e2e_data.sql. Public signup creates a full-access
+// private practice. Its fictional billing identity is configured through the
+// API; the module workflows below are driven through the UI.
 import { readFileSync } from "node:fs";
 import {
-  API, BASE, PASSWORD, api, assert, assertCards, eventually, expectText, getAdmin, launch, logout, must, recorder, shot, signup, today, uid,
+  API, BASE, PASSWORD, api, assert, assertCards, eventually, expectText, getAdmin, launch, logout, markExternal, must, postInsurancePayment, postPatientPayment, recorder, shot, signup, today, uid,
 } from "./lib.mjs";
 
 const r = recorder("FINAL end-to-end");
@@ -68,7 +68,7 @@ try {
   // ===================================================================
   // 1-3 Administration and role safety
   // ===================================================================
-  await r.step("1. Practice Administrator logs in (first admin bootstrapped by the operator command)", async () => {
+  await r.step("1. Workspace owner signs up and logs in with full module access", async () => {
     const admin = await getAdmin();
     state.admin = admin;
     state.adminToken = admin.token;
@@ -87,35 +87,31 @@ try {
       await F("Password").fill(PASSWORD);
       for (const role of roles) await page.getByLabel(role, { exact: true }).check();
       await page.getByRole("button", { name: "Create User" }).click();
-      await page.waitForURL(/\/users\/[0-9a-f-]{36}$/, { timeout: 15000 });
-      who.id = page.url().split("/").pop();
+      await page.waitForURL(/\/users$/, { timeout: 15000 });
+      const employees = await must(adminApi("GET", "/api/users"));
+      who.id = employees.find((employee) => employee.email === who.email)?.id;
+      assert(who.id, "employee created in this practice");
     }
 
     const roles = await must(adminApi("GET", `/api/users/${names.biller.id}/roles`));
     assert(roles.map((x) => x.key).sort().join() === "clinician,practice_biller", "biller roles persisted");
   });
 
-  await r.step("3. an ordinary user cannot assign privileged roles (UI and API)", async () => {
-    await loginAs(names.ordinary);
-    await page.goto(`${BASE}/users/${names.ordinary.id}`);
-    await page.getByLabel("Practice Administrator", { exact: true }).check();
-    await page.getByRole("button", { name: /Save|Update/ }).first().click();
-    await expectText(page, "permission");
-
-    const token = await tokenFor(names.ordinary.email);
-    const escalate = await api("PUT", `/api/users/${names.ordinary.id}/roles`, token, { roles: ["practice_administrator"] });
-    assert(escalate.status === 403, `API escalation returned ${escalate.status}`);
-    const roles = await must(adminApi("GET", `/api/users/${names.ordinary.id}/roles`));
-    assert(roles.every((x) => x.key !== "practice_administrator"), "the ordinary user was not promoted");
-    state.ordinaryToken = token;
+  await r.step("3. Training employees are not logins; a new owner has a private practice", async () => {
+    const login = await api("POST", "/api/auth/login", null, { email: names.ordinary.email, password: PASSWORD });
+    assert(login.status === 401, "a fictional employee cannot log in");
+    state.outsider = await signup("FINAL Other Owner");
+    state.ordinaryToken = state.outsider.token;
+    const foreign = await api("PUT", `/api/users/${names.ordinary.id}/roles`, state.ordinaryToken, { roles: ["practice_administrator"] });
+    assert(foreign.status === 404, "another owner cannot change this employee's roles");
   });
 
   // ===================================================================
   // 4-9 Configuration as the biller
   // ===================================================================
-  await r.step("4. Biller logs in", async () => {
-    await loginAs(names.biller);
-    state.billerToken = await tokenFor(names.biller.email);
+  await r.step("4. Owner practices billing with the created clinician", async () => {
+    await loginAs(state.admin);
+    state.billerToken = await tokenFor(state.admin.email);
     // The practice's billing identity (an operator / administrator task).
     await must(api("PUT", "/api/billing/practice-profile", state.billerToken, {
       practice_name: "E2E Test Practice", npi: "1234567893", tax_id: "123456789", tax_id_type: "ein",
@@ -166,7 +162,7 @@ try {
     await page.getByLabel("Use standard practice rates for every service").uncheck();
     await page.getByLabel(`Custom rate for ${names.code}`).fill("120.00");
     await page.getByRole("button", { name: "Create Rate Schedule" }).click();
-    await page.waitForURL(new RegExp(`payers/${state.primaryPayerId}`), { timeout: 15000 });
+    await page.waitForURL(new RegExp(`payers/${state.primaryPayerId}$`), { timeout: 15000 });
     const schedules = await must(api("GET", `/api/payers/${state.primaryPayerId}/rate-schedules`, state.billerToken));
     assert(schedules.some((s) => s.name === names.schedule), "rate schedule created");
     state.scheduleId = schedules.find((s) => s.name === names.schedule).id;
@@ -177,8 +173,10 @@ try {
     const select = page.getByLabel(new RegExp(`Rate schedule for E2E FINAL Biller ${tag}`, "i"));
     await select.waitFor();
     await pick(select, names.schedule);
-    await page.getByRole("button", { name: "Save Clinician Assignments" }).click();
-    await page.waitForTimeout(800);
+    await Promise.all([
+      waitForOk(page.waitForResponse((response) => response.url().endsWith(`/api/payers/${state.primaryPayerId}/clinician-rate-schedules`) && response.request().method() === "PUT")),
+      page.getByRole("button", { name: "Save Clinician Assignments" }).click(),
+    ]);
     const assignments = await must(api("GET", `/api/payers/${state.primaryPayerId}/clinician-rate-schedules`, state.billerToken));
     assert(assignments.some((a) => a.clinician_id === names.biller.id && a.rate_schedule_id === state.scheduleId), "clinician assignment saved");
   });
@@ -263,7 +261,7 @@ try {
     await shot(page, "final-16-charge-rate");
 
     await page.getByRole("button", { name: "Create Billable Service" }).click();
-    await page.waitForURL(new RegExp(`patients/${state.patientId}/billing`), { timeout: 15000 });
+    await page.waitForURL(new RegExp(`patients/${state.patientId}/billing$`), { timeout: 15000 });
     const charges = await must(api("GET", `/api/patients/${state.patientId}/billing-transactions`, state.billerToken));
     assert(charges.length === 1 && charges[0].rate_per_unit === "120.00" && charges[0].rate_source === "payer_rate_schedule", `charge rate ${charges[0]?.rate_per_unit}`);
     assert(charges[0].total_charge === "120.00" && charges[0].insurance_responsibility === "120.00", "charge split");
@@ -276,9 +274,13 @@ try {
   await r.step("17-18. Create the primary claim and validate it", async () => {
     await page.goto(`${BASE}/patients/${state.patientId}/billing/claims/new`);
     await page.getByLabel(new RegExp(`Select ${names.code}`)).check();
-    await page.getByRole("button", { name: "Create Claim" }).click();
-    await page.waitForURL(/billing\/claims\/[0-9a-f-]{36}$/, { timeout: 15000 });
-    state.primaryClaimId = page.url().split("/").pop();
+    const [createdResponse] = await Promise.all([
+      page.waitForResponse((response) => response.url().endsWith("/api/claims") && response.request().method() === "POST"),
+      page.getByRole("button", { name: "Create Claim" }).click(),
+    ]);
+    assert(createdResponse.ok(), "claim creation failed");
+    state.primaryClaimId = (await createdResponse.json()).id;
+    await page.goto(`${BASE}/billing/claims/${state.primaryClaimId}`);
     await page.getByRole("button", { name: "Validate" }).click();
     await expectText(page, "Claim validated");
     const claim = await must(api("GET", `/api/claims/${state.primaryClaimId}`, state.billerToken));
@@ -289,9 +291,7 @@ try {
   await r.step("19-20. Mark external submission; the authorization usage changes exactly once", async () => {
     const before = await must(api("GET", `/api/prior-authorizations/${state.paId}`, state.billerToken));
     assert(before.uses_remaining === 3, "no use consumed before submission");
-    await page.getByRole("button", { name: "Mark Submitted Externally" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Mark Submitted" }).click();
-    await expectText(page, "Submitted externally");
+    await markExternal(page);
     const after = await must(api("GET", `/api/prior-authorizations/${state.paId}`, state.billerToken));
     assert(after.uses_remaining === 2, `uses remaining ${after.uses_remaining}`);
     // A repeated submission cannot consume it again.
@@ -316,9 +316,7 @@ try {
     await line.locator('input[id^="paid-"]').fill(paid);
     if (allowed) await line.locator('input[id^="allowed-"]').fill(allowed);
     if (deductible) await line.locator('input[id^="deductible-"]').fill(deductible);
-    await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-    await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/, { timeout: 15000 });
-    await expectText(page, "Insurance payment posted");
+    await postInsurancePayment(page);
   }
 
   await r.step("21-23. Primary pays $60.00, $20.00 deductible moves to the patient; verify balances", async () => {
@@ -351,9 +349,14 @@ try {
     await page.getByTestId("next-insurance").waitFor();
     await expectText(page, "Eligible for Secondary Claim");
     assert((await page.getByTestId("next-eligible").innerText()).trim() === "$40.00", "eligible amount");
-    await page.getByRole("button", { name: "Create Secondary Claim" }).click();
-    await page.waitForURL((url) => /billing\/claims\/[0-9a-f-]{36}$/.test(url.pathname) && !url.pathname.endsWith(state.primaryClaimId), { timeout: 15000 });
-    state.secondaryClaimId = page.url().split("/").pop();
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith("/next-sequence") && r.request().method() === "POST"),
+      page.getByRole("button", { name: "Create Secondary Claim" }).click(),
+    ]);
+    assert(response.ok(), "secondary creation failed");
+    state.secondaryClaimId = (await response.json()).id;
+    await page.waitForURL(/\/billing\/claims$/);
+    await page.goto(`${BASE}/billing/claims/${state.secondaryClaimId}`);
     const secondary = await must(api("GET", `/api/claims/${state.secondaryClaimId}`, state.billerToken));
     state.secondaryClaimNumber = secondary.claim_number;
     assert(secondary.sequence === "secondary" && secondary.payer_id === state.secondaryPayerId, "secondary payer");
@@ -362,9 +365,7 @@ try {
 
   await r.step("25. Submit the secondary claim", async () => {
     await expectText(page, "Ready");
-    await page.getByRole("button", { name: "Mark Submitted Externally" }).click();
-    await page.getByRole("dialog").getByRole("button", { name: "Mark Submitted" }).click();
-    await expectText(page, "Submitted externally");
+    await markExternal(page);
     // Authorization usage did not change again (it belongs to the primary policy).
     const pa = await must(api("GET", `/api/prior-authorizations/${state.paId}`, state.billerToken));
     assert(pa.uses_remaining === 2, "the secondary claim did not touch the primary authorization");
@@ -396,8 +397,7 @@ try {
   await r.step("27-28. Enter the patient payment ($20.00); balances are zero", async () => {
     await page.goto(`${BASE}/patients/${state.patientId}/billing/payments/new`);
     await page.fill("#pay-amount", "20.00");
-    await page.getByRole("button", { name: "Post Payment" }).click();
-    await page.waitForURL(/billing\/payments\/[0-9a-f-]{36}/, { timeout: 15000 });
+    await postPatientPayment(page, state.patientId);
     await assertCards(page, state.patientId, { patient: "$0.00", insurance: "$0.00", total: "$0.00", credit: "$0.00" }, "after the patient payment");
   });
 
@@ -441,7 +441,9 @@ try {
     const report = await must(api("GET", `/api/billing/reports/collections?from=${today()}&to=${today()}`, state.billerToken));
     // Insurance $60 + $40 and patient $20 were posted today (other scenarios may add more).
     assert(Number(report.insurance_payments.amount) >= 100 && Number(report.patient_payments.amount) >= 20, "collections include this run's payments");
-    assert(report.charges_created.amount !== report.total_collections, "charges are not reported as collections");
+    // In this isolated, fully paid scenario both totals happen to be $120.
+    // Collections must still equal payments less refunds, independently of charges.
+    assert(Number(report.total_collections) === Number(report.patient_payments.amount) + Number(report.insurance_payments.amount) - Number(report.refunds.amount), "collections reconcile to receipts less refunds");
     await shot(page, "final-34-collections");
   });
 
@@ -457,30 +459,24 @@ try {
   // ===================================================================
   // 36-38 Wrong role, relogin, persistence
   // ===================================================================
-  await r.step("36. Wrong-role access is refused (UI and API)", async () => {
-    await loginAs(names.ordinary);
-    await page.goto(`${BASE}/billing/insurance-payments/new`);
-    await page.selectOption("#ip-payer", { label: names.primaryPayer });
-    await page.fill("#ip-amount", "0.00");
-    const direct = await api("POST", "/api/insurance-payments", state.ordinaryToken, {});
-    assert(direct.status === 403, `API status ${direct.status}`);
-    const adjust = await api("POST", `/api/charges/${state.chargeId}/adjustments`, state.ordinaryToken, {});
-    assert(adjust.status === 403, `adjustment status ${adjust.status}`);
-    const statement = await api("POST", `/api/patients/${state.patientId}/statements`, state.ordinaryToken, { statement_type: "open_balance" });
-    assert(statement.status === 403, `statement status ${statement.status}`);
-    const secondary = await api("POST", `/api/claims/${state.primaryClaimId}/next-sequence`, state.ordinaryToken, {});
-    assert(secondary.status === 403, `secondary status ${secondary.status}`);
-
-    // A brand-new sign-up has no role and sees no practice data at all.
+  await r.step("36. Another owner cannot access this practice's records", async () => {
+    await loginAs(state.outsider);
+    await page.goto(`${BASE}/patients`);
+    assert(!(await page.locator("body").innerText()).includes(names.patientLast), "foreign patient is hidden");
+    for (const route of [`/api/patients/${state.patientId}`, `/api/charges/${state.chargeId}/ledger`, `/api/claims/${state.primaryClaimId}`]) {
+      const res = await api("GET", route, state.ordinaryToken);
+      assert(res.status === 404, `${route} crossed a workspace: ${res.status}`);
+    }
     const stranger = await signup("FINAL Stranger");
     for (const route of ["/api/patients", "/api/claims", "/api/billing/dashboard"]) {
       const res = await api("GET", route, stranger.token);
-      assert(res.status === 403, `${route} for a role-less account: ${res.status}`);
+      assert(res.status === 200, `${route} must be available to a new owner`);
+      assert(!JSON.stringify(res.json).includes(state.patientId), "new practice contains no foreign records");
     }
   });
 
   await r.step("37-38. Refresh and relogin: the persisted state is identical", async () => {
-    await loginAs(names.biller);
+    await loginAs(state.admin);
     await assertCards(page, state.patientId, { patient: "$0.00", insurance: "$0.00", total: "$0.00", credit: "$0.00" }, "after relogin");
 
     for (const [id, expected] of [[state.primaryClaimId, "paid"], [state.secondaryClaimId, "paid"]]) {

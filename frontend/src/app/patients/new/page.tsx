@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useRouter } from "next/navigation";
 
 import PatientForm from "@/components/patient-form";
@@ -40,18 +41,8 @@ export default function NewPatientPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href="/patients"
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Patients
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/patients">Patients</BackLink>
         <h1 className="text-2xl font-semibold text-slate-900">
           Add New Patient
         </h1>

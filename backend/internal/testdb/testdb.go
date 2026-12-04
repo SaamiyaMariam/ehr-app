@@ -7,7 +7,7 @@
 // backend/migrations each time Open is called.
 //
 // The database is taken from TEST_DATABASE_URL, then DATABASE_URL, then
-// backend/.env. When none is reachable Open returns an error and callers
+// backend/.env, then the root .env. When none is reachable Open returns an error and callers
 // skip their DB tests.
 package testdb
 
@@ -59,20 +59,24 @@ func databaseURL(backend string) string {
 		}
 	}
 
-	f, err := os.Open(filepath.Join(backend, ".env"))
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-
-	scanner := bufio.NewScanner(f)
-	for scanner.Scan() {
-		line := strings.TrimSpace(scanner.Text())
-		if v, ok := strings.CutPrefix(line, "TEST_DATABASE_URL="); ok {
-			return strings.Trim(v, `"'`)
+	for _, path := range []string{filepath.Join(backend, ".env"), filepath.Join(filepath.Dir(backend), ".env")} {
+		f, err := os.Open(path)
+		if err != nil {
+			continue
 		}
-		if v, ok := strings.CutPrefix(line, "DATABASE_URL="); ok {
-			return strings.Trim(v, `"'`)
+		values := map[string]string{}
+		scanner := bufio.NewScanner(f)
+		for scanner.Scan() {
+			key, value, ok := strings.Cut(strings.TrimSpace(scanner.Text()), "=")
+			if ok {
+				values[strings.TrimSpace(key)] = strings.Trim(strings.TrimSpace(value), `"'`)
+			}
+		}
+		f.Close()
+		for _, key := range []string{"TEST_DATABASE_URL", "DATABASE_URL"} {
+			if values[key] != "" {
+				return values[key]
+			}
 		}
 	}
 
@@ -121,6 +125,9 @@ func Open(name string) (*pgxpool.Pool, error) {
 		return nil, err
 	}
 	cfg.ConnConfig.RuntimeParams["search_path"] = schema
+	// Direct SQL fixtures represent the original shared practice. HTTP
+	// requests always override this setting transaction-locally from login.
+	cfg.ConnConfig.RuntimeParams["ehr.workspace_id"] = "00000000-0000-4000-8000-000000000001"
 	cfg.MaxConns = 20
 
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)

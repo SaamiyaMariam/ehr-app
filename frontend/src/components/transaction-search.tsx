@@ -142,7 +142,7 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
 
   return (
     <section>
-      <form onSubmit={submit} className="grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-4">
+      <form onSubmit={submit} className="grid gap-4 ui-card p-5 md:grid-cols-4">
         <div>
           <label htmlFor="f-patient" className={labelClass}>Patient</label>
           <input id="f-patient" className={inputClass} placeholder="Name" value={filters.patient} onChange={(e) => setFilters({ ...filters, patient: e.target.value })} />
@@ -199,7 +199,7 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
         <ErrorBox message={error} />
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+      <div className="mt-4 overflow-x-auto ui-card">
         {!result ? (
           <div className="p-8 text-center text-slate-500">Loading transactions...</div>
         ) : result.items.length === 0 ? (
@@ -230,7 +230,7 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
                       </Link>
                     </td>
                     <td className="px-3 py-3">
-                      <Link href={`/patients/${c.patient_id}/billing`} className="font-medium underline">
+                      <Link href={`/patients/${c.patient_id}/billing`} className="ui-text-link">
                         {c.patient_name}
                       </Link>
                     </td>

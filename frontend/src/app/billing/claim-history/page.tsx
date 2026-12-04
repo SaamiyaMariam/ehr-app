@@ -123,7 +123,7 @@ export default function ClaimHistoryPage() {
         <h1 className="text-2xl font-semibold text-slate-900">Claim History</h1>
         <p className="mt-1 text-sm text-slate-500">Every claim lifecycle event, newest first.</p>
 
-        <form onSubmit={submit} className="mt-6 grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-3 lg:grid-cols-5">
+        <form onSubmit={submit} className="mt-6 grid gap-4 ui-card p-5 md:grid-cols-3 lg:grid-cols-5">
           {input("patient", "Patient")}
           {input("claim_number", "Claim number")}
           {select("payer_id", "Payer", payers.map((p) => [p.id, p.payer_name]), "All payers")}
@@ -141,7 +141,7 @@ export default function ClaimHistoryPage() {
 
         <div className="mt-4"><ErrorBox message={error} /></div>
 
-        <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+        <div className="mt-4 overflow-x-auto ui-card">
           {!result ? (
             <div className="p-8 text-center text-slate-500">Loading claim history...</div>
           ) : result.items.length === 0 ? (
@@ -167,7 +167,7 @@ export default function ClaimHistoryPage() {
                         <div className="text-xs text-slate-500">{e.source}{e.created_by && ` · ${e.created_by}`}</div>
                       </td>
                       <td className="px-3 py-3">
-                        <Link href={`/billing/claims/${e.claim_id}`} className="font-medium underline">{e.claim_number}</Link>
+                        <Link href={`/billing/claims/${e.claim_id}`} className="ui-text-link">{e.claim_number}</Link>
                         <div className="text-xs text-slate-500">
                           {e.patient_name} · {e.payer_name} · <span className="capitalize">{e.sequence}</span> · {submissionMethodLabels[e.submission_method]}
                         </div>

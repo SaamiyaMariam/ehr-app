@@ -22,7 +22,7 @@ export default function AgingTotalsCards({
           aria-pressed={active === b.value}
           data-testid={`bucket-${b.value}`}
           onClick={() => onSelect(active === b.value ? "" : b.value)}
-          className={`rounded-xl border bg-white p-4 text-left hover:border-slate-400 ${active === b.value ? "border-slate-900 ring-1 ring-slate-900" : ""}`}
+          className={`ui-card ui-card-link p-4 text-left ${active === b.value ? "border-slate-900 ring-1 ring-slate-900" : ""}`}
         >
           <div className="text-sm text-slate-500">{b.label}</div>
           <div className="mt-1 text-xl font-semibold text-slate-900">{totals ? money(totals[b.key]) : "…"}</div>

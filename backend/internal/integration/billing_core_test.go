@@ -19,6 +19,11 @@ type claimFixture struct {
 func newClaimFixture(t testing.TB) *claimFixture {
 	t.Helper()
 	f := newFixture(t)
+	return prepareClaimFixture(t, f)
+}
+
+func prepareClaimFixture(t testing.TB, f *fixture) *claimFixture {
+	t.Helper()
 
 	f.biller.put(t, "/api/billing/practice-profile", map[string]any{
 		"practice_name": "Test Practice", "npi": "1234567893", "tax_id": "123456789", "tax_id_type": "ein",

@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
@@ -79,24 +80,15 @@ export default function NewUserPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href="/users"
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Users
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/users">Users</BackLink>
         <h1 className="text-2xl font-semibold text-slate-900">
           Add New User
         </h1>
 
         <p className="mt-1 text-sm text-slate-500">
-          Enter user information and assign roles.
+          Add an employee to your practice and assign roles. Training employee records
+          stay in this workspace; separate login accounts are created through Sign up.
         </p>
 
         <div className="mt-6 space-y-6">

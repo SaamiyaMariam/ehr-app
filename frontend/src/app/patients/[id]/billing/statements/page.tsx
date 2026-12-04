@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -95,13 +96,8 @@ export default function PatientStatementsPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href={`/patients/${params.id}/billing`} className="text-sm font-medium text-slate-600">← Back to Billing</Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-2xl font-semibold text-slate-900">Statements</h1>
@@ -124,7 +120,7 @@ export default function PatientStatementsPage() {
           </p>
         </section>
 
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto ui-card">
           {statements === null ? (
             <div className="p-6 text-center text-slate-500">Loading statements...</div>
           ) : statements.length === 0 ? (

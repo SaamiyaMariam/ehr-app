@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -121,7 +123,7 @@ export default function PayerRatesSection({ payerId }: { payerId: string }) {
           </Link>
         </div>
 
-        <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+        <div className="mt-4 overflow-x-auto ui-card">
           {schedules.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-500">
               No rate schedules. Services for this payer bill at standard rates.
@@ -151,12 +153,7 @@ export default function PayerRatesSection({ payerId }: { payerId: string }) {
                       </Badge>
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">
-                      <Link
-                        href={`/payers/${payerId}/rate-schedules/${schedule.id}`}
-                        className={linkButtonClass}
-                      >
-                        View / Edit
-                      </Link>
+                      <EditLink href={`/payers/${payerId}/rate-schedules/${schedule.id}`} label="Edit rate schedule" />
                       <button
                         type="button"
                         onClick={() => toggleSchedule(schedule)}
@@ -181,7 +178,7 @@ export default function PayerRatesSection({ payerId }: { payerId: string }) {
       <section>
         <h2 className="text-lg font-semibold text-slate-900">Clinician Assignments</h2>
 
-        <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+        <div className="mt-4 overflow-x-auto ui-card">
           {clinicians.length === 0 ? (
             <div className="p-6 text-center text-sm text-slate-500">No active clinicians.</div>
           ) : (

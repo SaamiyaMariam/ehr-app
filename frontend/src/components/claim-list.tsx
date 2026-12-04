@@ -117,7 +117,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
   return (
     <section>
       {showFilters && (
-        <form onSubmit={submit} className="grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-4">
+        <form onSubmit={submit} className="grid gap-4 ui-card p-5 md:grid-cols-4">
           {select("queue", "Work queue", Object.entries(claimQueueLabels), "No work queue")}
           {field("patient", "Patient")}
           {field("claim_number", "Claim number")}
@@ -138,7 +138,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
 
       <div className="mt-4"><ErrorBox message={error} /></div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+      <div className="mt-4 overflow-x-auto ui-card">
         {!result ? (
           <div className="p-8 text-center text-slate-500">Loading claims...</div>
         ) : result.items.length === 0 ? (
@@ -161,7 +161,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
                 return (
                   <tr key={c.id} className="border-b align-top last:border-0">
                     <td className="whitespace-nowrap px-3 py-3">
-                      <Link href={`/billing/claims/${c.id}`} className="font-medium underline">{c.claim_number}</Link>
+                      <Link href={`/billing/claims/${c.id}`} className="ui-text-link">{c.claim_number}</Link>
                       <div className="text-xs capitalize text-slate-500">
                         {c.sequence} · {submissionMethodLabels[c.submission_method]}
                       </div>

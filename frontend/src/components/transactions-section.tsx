@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -72,7 +74,7 @@ export default function TransactionsSection({ patientId, onChanged }: Props) {
         <ErrorBox message={error} />
       </div>
 
-      <div className="mt-4 overflow-x-auto rounded-xl border bg-white">
+      <div className="mt-4 overflow-x-auto ui-card">
         {loading ? (
           <div className="p-8 text-center text-slate-500">Loading transactions...</div>
         ) : charges.length === 0 ? (
@@ -129,12 +131,7 @@ export default function TransactionsSection({ patientId, onChanged }: Props) {
                       <Badge tone={status.tone}>{status.label}</Badge>
                     </td>
                     <td className="whitespace-nowrap px-3 py-3 text-right">
-                      <Link
-                        href={`/patients/${patientId}/billing/charges/${charge.id}`}
-                        className={linkButtonClass}
-                      >
-                        View / Edit
-                      </Link>
+                      <EditLink href={`/patients/${patientId}/billing/charges/${charge.id}`} label="Edit charge" />
                       {charge.status !== "voided" && !charge.lock_reason && (
                         <button
                           type="button"

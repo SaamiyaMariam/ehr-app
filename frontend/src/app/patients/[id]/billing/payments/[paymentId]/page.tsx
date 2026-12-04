@@ -1,5 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -74,13 +76,8 @@ export default function PatientPaymentPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href={`/patients/${params.id}/billing`} className="text-sm font-medium text-slate-600">← Back to Billing</Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
         <ErrorBox message={error} />
         <SuccessBox message={message} />
 
@@ -126,7 +123,7 @@ export default function PatientPaymentPage() {
                   </button>
                 )}
               </div>
-              <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+              <div className="mt-3 overflow-x-auto ui-card">
                 {payment.allocations?.length === 0 ? (
                   <div className="p-6 text-center text-slate-500">Not applied to any services.</div>
                 ) : (

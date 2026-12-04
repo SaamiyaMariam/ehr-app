@@ -24,7 +24,7 @@ function Stat({ line, id, hint }: { line: CollectionsLine; id: string; hint?: st
 
 function Breakdown({ title, lines }: { title: string; lines: CollectionsLine[] }) {
   return (
-    <div className="overflow-hidden rounded-xl border bg-white">
+    <div className="overflow-x-auto ui-card">
       <h3 className="border-b bg-slate-50 px-4 py-2 font-semibold text-slate-900">{title}</h3>
       {lines.length === 0 ? (
         <p className="p-4 text-sm text-slate-500">Nothing in this period.</p>

@@ -8,14 +8,16 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ehr-backend/internal/database"
 )
 
 type Handler struct {
-	db *pgxpool.Pool
+	db *database.Store
 }
 
 func NewHandler(db *pgxpool.Pool) *Handler {
-	return &Handler{db: db}
+	return &Handler{db: database.NewStore(db)}
 }
 
 type Patient struct {

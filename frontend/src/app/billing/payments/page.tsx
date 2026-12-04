@@ -104,7 +104,7 @@ export default function PaymentsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-slate-900">Patient Payment History</h2>
-          <form onSubmit={search} className="mt-3 grid gap-4 rounded-xl border bg-white p-5 md:grid-cols-5">
+          <form onSubmit={search} className="mt-3 grid gap-4 ui-card p-5 md:grid-cols-5">
             <div>
               <label htmlFor="pf-patient" className={labelClass}>Patient name</label>
               <input id="pf-patient" className={inputClass} value={filters.patient} onChange={(e) => setFilters({ ...filters, patient: e.target.value })} />
@@ -140,7 +140,7 @@ export default function PaymentsPage() {
 
           <div className="mt-3"><ErrorBox message={error} /></div>
 
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+          <div className="mt-3 overflow-x-auto ui-card">
             {!result ? (
               <div className="p-6 text-center text-slate-500">Loading payments...</div>
             ) : result.items.length === 0 ? (

@@ -36,7 +36,7 @@ export default function PaymentsSection({ patientId }: { patientId: string }) {
 
       <div className="mt-3"><ErrorBox message={error} /></div>
 
-      <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+      <div className="mt-3 overflow-x-auto ui-card">
         {payments === null ? (
           <div className="p-6 text-center text-slate-500">Loading payments...</div>
         ) : payments.length === 0 ? (

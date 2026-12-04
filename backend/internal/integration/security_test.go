@@ -267,7 +267,7 @@ func TestUserAccountRules(t *testing.T) {
 	}
 }
 
-func TestSignedUpAccountSeesNoPracticeData(t *testing.T) {
+func TestLegacyStaffWithoutRolesSeesNoPracticeData(t *testing.T) {
 	needDB(t)
 
 	stranger := newUser(t)

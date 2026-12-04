@@ -31,7 +31,8 @@ const (
 	AccessSession = "session"
 	// AccessAuth needs an active account that holds at least one role
 	// ("staff"). Accounts created by self sign-up see nothing until an
-	// administrator assigns a role.
+	// administrator assigns a role. New personal workspace owners receive all
+	// roles during registration; every data operation stays in that workspace.
 	AccessAuth = "authenticated"
 	// AccessRoles needs one of the listed roles.
 	AccessRoles = "roles"

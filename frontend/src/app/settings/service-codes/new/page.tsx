@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useRouter } from "next/navigation";
 
 import ServiceCodeForm from "@/components/service-code-form";
@@ -36,18 +37,8 @@ export default function NewServiceCodePage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href="/settings/service-codes"
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Service Codes
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/settings/service-codes">Service Codes</BackLink>
         <h1 className="text-2xl font-semibold text-slate-900">
           Add Service Code
         </h1>

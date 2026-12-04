@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -83,15 +84,8 @@ export default function NewClaimPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href={`/patients/${params.id}/billing`} className="text-sm font-medium text-slate-600">
-            ← Back to Billing
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Create Claim</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -105,7 +99,7 @@ export default function NewClaimPage() {
         {charges === null ? (
           <p className="text-slate-500">Loading billable services...</p>
         ) : charges.length === 0 ? (
-          <div className="rounded-xl border bg-white p-8 text-center text-slate-500">
+          <div className="ui-card p-8 text-center text-slate-500">
             No insurance-billed services are waiting for a claim.
           </div>
         ) : (
@@ -113,7 +107,7 @@ export default function NewClaimPage() {
             const disabled = selectedGroup !== "" && selectedGroup !== key;
 
             return (
-              <fieldset key={key} disabled={disabled} className="rounded-xl border bg-white p-5 disabled:opacity-50">
+              <fieldset key={key} disabled={disabled} className="ui-card p-5 disabled:opacity-50">
                 <legend className="px-1 text-sm font-semibold text-slate-900">
                   {items[0].payer_name} · {billingMethodLabel(items[0].billing_method)}
                 </legend>

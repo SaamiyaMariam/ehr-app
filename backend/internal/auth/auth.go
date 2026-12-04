@@ -13,12 +13,16 @@ import (
 
 	"github.com/golang-jwt/jwt/v5"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/bcrypt"
+
+	"ehr-backend/internal/database"
 )
 
 type Handler struct {
 	db        *pgxpool.Pool
+	scoped    *database.Store
 	jwtSecret []byte
 	limiter   *loginLimiter
 }
@@ -140,6 +144,7 @@ func UserIDFromContext(ctx context.Context) string {
 func NewHandler(db *pgxpool.Pool, jwtSecret string) *Handler {
 	return &Handler{
 		db:        db,
+		scoped:    database.NewStore(db),
 		jwtSecret: []byte(jwtSecret),
 		limiter:   newLoginLimiter(),
 	}
@@ -158,7 +163,7 @@ func (h *Handler) RequireAnyRole(
 
 		var allowed bool
 
-		err := h.db.QueryRow(
+		err := h.scoped.QueryRow(
 			r.Context(),
 			`
 			SELECT EXISTS (
@@ -209,11 +214,13 @@ type LoginRequest struct {
 }
 
 type UserResponse struct {
-	ID        string `json:"id"`
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Username  string `json:"username"`
-	Email     string `json:"email"`
+	ID            string `json:"id"`
+	FirstName     string `json:"first_name"`
+	LastName      string `json:"last_name"`
+	Username      string `json:"username"`
+	Email         string `json:"email"`
+	WorkspaceID   string `json:"workspace_id"`
+	WorkspaceName string `json:"workspace_name"`
 }
 
 type AuthResponse struct {
@@ -259,6 +266,11 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "password must be at least 8 characters")
 		return
 	}
+	if len(req.Password) > maxPasswordBytes || len(req.Email) > maxEmailLength ||
+		len(req.Username) > 100 || len(req.FirstName) > 100 || len(req.LastName) > 100 {
+		writeError(w, http.StatusBadRequest, "one or more account fields are too long")
+		return
+	}
 
 	var exists bool
 
@@ -266,7 +278,7 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		`SELECT EXISTS (
 			SELECT 1
-			FROM users
+			FROM login_accounts
 			WHERE LOWER(email) = LOWER($1)
 			   OR LOWER(username) = LOWER($2)
 		)`,
@@ -293,47 +305,57 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var user UserResponse
-
-	err = h.db.QueryRow(
-		r.Context(),
-		`
-		INSERT INTO users (
-			first_name,
-			last_name,
-			username,
-			email,
-			password_hash
-		)
-		VALUES ($1, $2, $3, $4, $5)
-		RETURNING
-			id,
-			first_name,
-			last_name,
-			username,
-			email
-		`,
-		req.FirstName,
-		req.LastName,
-		req.Username,
-		req.Email,
-		string(passwordHash),
-	).Scan(
-		&user.ID,
-		&user.FirstName,
-		&user.LastName,
-		&user.Username,
-		&user.Email,
-	)
-
+	user := UserResponse{FirstName: req.FirstName, LastName: req.LastName,
+		Username: req.Username, Email: req.Email, WorkspaceName: req.FirstName + "'s practice"}
+	tx, err := h.db.Begin(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not create account")
+		return
+	}
+	defer tx.Rollback(r.Context())
+	err = tx.QueryRow(r.Context(), `INSERT INTO workspaces (name) VALUES ($1) RETURNING id`,
+		user.WorkspaceName).Scan(&user.WorkspaceID)
+	if err == nil {
+		err = tx.QueryRow(r.Context(), `
+			INSERT INTO users (workspace_id, first_name, last_name, username, email, password_hash)
+			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+			user.WorkspaceID, req.FirstName, req.LastName, req.Username, req.Email, string(passwordHash)).Scan(&user.ID)
+	}
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `UPDATE workspaces SET owner_user_id = $1 WHERE id = $2`, user.ID, user.WorkspaceID)
+	}
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `
+			INSERT INTO user_roles (workspace_id, user_id, role_id) SELECT $1, $2, id FROM roles`, user.WorkspaceID, user.ID)
+	}
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `INSERT INTO practice_billing_settings (workspace_id) VALUES ($1)`, user.WorkspaceID)
+	}
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `INSERT INTO practice_billing_profile (workspace_id) VALUES ($1)`, user.WorkspaceID)
+	}
+	if err == nil {
+		_, err = tx.Exec(r.Context(), `
+			INSERT INTO login_accounts (user_id, workspace_id, email, username, password_hash, is_active)
+			SELECT id, workspace_id, email, username, password_hash, is_active FROM users WHERE id = $1`, user.ID)
+	}
+	if err != nil {
+		var pgerr *pgconn.PgError
+		if errors.As(err, &pgerr) && pgerr.Code == "23505" {
+			writeError(w, http.StatusConflict, "email or username already exists")
+		} else {
+			writeError(w, http.StatusInternalServerError, "could not create account")
+		}
 		return
 	}
 
 	token, err := h.createToken(user.ID)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not create session")
+		return
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not create account")
 		return
 	}
 
@@ -373,15 +395,11 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		r.Context(),
 		`
 		SELECT
-			id,
-			first_name,
-			last_name,
-			username,
-			email,
-			password_hash,
-			is_active
-		FROM users
-		WHERE LOWER(email) = LOWER($1)
+			u.id, u.first_name, u.last_name, u.username, u.email,
+			a.password_hash, a.is_active, a.workspace_id, w.name
+		FROM login_accounts a JOIN users u ON u.id = a.user_id
+		JOIN workspaces w ON w.id = a.workspace_id
+		WHERE LOWER(a.email) = LOWER($1)
 		`,
 		req.Email,
 	).Scan(
@@ -392,6 +410,8 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		&user.Email,
 		&passwordHash,
 		&isActive,
+		&user.WorkspaceID,
+		&user.WorkspaceName,
 	)
 
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -445,18 +465,13 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 
 	var user UserResponse
 
-	err := h.db.QueryRow(
+	err := h.scoped.QueryRow(
 		r.Context(),
 		`
 		SELECT
-			id,
-			first_name,
-			last_name,
-			username,
-			email
-		FROM users
-		WHERE id = $1
-		  AND is_active = TRUE
+			u.id, u.first_name, u.last_name, u.username, u.email, u.workspace_id, w.name
+		FROM users u JOIN workspaces w ON w.id = u.workspace_id
+		WHERE u.id = $1 AND u.is_active = TRUE
 		`,
 		userID,
 	).Scan(
@@ -465,6 +480,8 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 		&user.LastName,
 		&user.Username,
 		&user.Email,
+		&user.WorkspaceID,
+		&user.WorkspaceName,
 	)
 
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -537,12 +554,13 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		var active bool
+		var workspaceID string
 
 		err = h.db.QueryRow(
 			r.Context(),
-			`SELECT is_active FROM users WHERE id::text = $1`,
+			`SELECT is_active, workspace_id FROM login_accounts WHERE user_id::text = $1`,
 			userID,
-		).Scan(&active)
+		).Scan(&active, &workspaceID)
 
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
 			writeError(w, http.StatusUnauthorized, "account is inactive or no longer exists")
@@ -554,22 +572,22 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 			return
 		}
 
-		ctx := context.WithValue(r.Context(), userIDKey, userID)
+		ctx := context.WithValue(database.WithWorkspace(r.Context(), workspaceID), userIDKey, userID)
 
 		next(w, r.WithContext(ctx))
 	}
 }
 
 // RequireStaff requires an authenticated user who has at least one role.
-// Anyone can sign up, but an account sees no practice data until an
-// administrator assigns it a role.
+// New workspace owners receive all roles on signup; legacy staff retain their
+// assigned roles. Both are confined to the authenticated workspace.
 func (h *Handler) RequireStaff(next http.HandlerFunc) http.HandlerFunc {
 	return h.RequireAuth(func(w http.ResponseWriter, r *http.Request) {
 		userID, _ := r.Context().Value(userIDKey).(string)
 
 		var hasRole bool
 
-		err := h.db.QueryRow(
+		err := h.scoped.QueryRow(
 			r.Context(),
 			`SELECT EXISTS (SELECT 1 FROM user_roles WHERE user_id::text = $1)`,
 			userID,

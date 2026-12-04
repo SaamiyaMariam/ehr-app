@@ -1,5 +1,7 @@
 "use client";
 
+import { inputClass, labelClass } from "@/lib/ui";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -14,12 +16,6 @@ type Props = {
   submitLabel: string;
   onSubmit: (authorization: PriorAuthorization) => Promise<void>;
 };
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500";
-
-const labelClass =
-  "mb-1 block text-sm font-medium text-slate-700";
 
 function toCount(value: string) {
   return value === "" ? null : Number(value);
@@ -107,7 +103,7 @@ export default function PriorAuthorizationForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Authorization
         </h2>
@@ -128,7 +124,7 @@ export default function PriorAuthorizationForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Service Codes
         </h2>
@@ -197,7 +193,7 @@ export default function PriorAuthorizationForm({
         </fieldset>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Dates &amp; Usage
         </h2>
@@ -298,7 +294,7 @@ export default function PriorAuthorizationForm({
       <div className="flex justify-end">
         <button
           disabled={saving}
-          className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="ui-button ui-button-primary"
         >
           {saving ? "Saving..." : submitLabel}
         </button>

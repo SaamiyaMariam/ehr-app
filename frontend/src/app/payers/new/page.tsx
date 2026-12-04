@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useRouter } from "next/navigation";
 
 import PayerForm from "@/components/payer-form";
@@ -31,15 +32,8 @@ export default function NewPayerPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href="/payers">
-            ← Back to Payers
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/payers">Payers</BackLink>
         <h1 className="text-2xl font-semibold">
           Add Payer
         </h1>

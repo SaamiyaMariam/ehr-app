@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { clearToken, getToken } from "@/lib/auth";
+import { Icon } from "@/components/ui-icons";
 
 export default function AppHeader() {
   const pathname = usePathname();
@@ -44,14 +45,19 @@ export default function AppHeader() {
   if (publicPage) return null;
 
   return (
-    <header className="border-b border-slate-300 bg-white">
+    <header className="app-header">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-        <Link href="/dashboard" className="shrink-0 font-semibold text-slate-900">EHR</Link>
+        <Link href="/dashboard" className="app-brand shrink-0" aria-label="EHR dashboard">
+          <span className="brand-mark"><Icon name="plus" width="19" height="19" /></span>
+          EHR
+          <span className="ml-3 hidden border-l pl-4 text-xs font-normal tracking-normal text-slate-500 sm:block">Practice workspace</span>
+        </Link>
         <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          <span className="header-avatar hidden sm:grid" aria-hidden="true">{username.slice(0, 2).toUpperCase()}</span>
           <span className="truncate text-sm text-slate-700" title={username}>{username}</span>
           <button
             type="button"
-            className="shrink-0 rounded-lg border border-slate-300 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-900 hover:bg-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-700 focus-visible:ring-offset-2"
+            className="ui-button ui-button-secondary shrink-0"
             onClick={() => {
               clearToken();
               setUsername("");

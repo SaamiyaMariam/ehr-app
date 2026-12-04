@@ -192,7 +192,7 @@ export default function BatchStatementsPage() {
         <ErrorBox message={error} />
         <SuccessBox message={message} />
 
-        <div className="overflow-x-auto rounded-xl border bg-white">
+        <div className="overflow-x-auto ui-card">
           {!candidates ? (
             <div className="p-6 text-center text-slate-500">Loading patients...</div>
           ) : candidates.items.length === 0 ? (
@@ -286,7 +286,7 @@ export default function BatchStatementsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-slate-900">Recent statements</h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+          <div className="mt-3 overflow-x-auto ui-card">
             {!recent ? (
               <div className="p-6 text-center text-slate-500">Loading...</div>
             ) : recent.items.length === 0 ? (

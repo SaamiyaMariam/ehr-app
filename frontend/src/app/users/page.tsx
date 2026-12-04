@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
@@ -52,7 +54,7 @@ export default function UsersPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Users</h1>
           <Link
             href="/users/new"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="ui-button ui-button-primary"
           >
             Add User
           </Link>
@@ -75,7 +77,7 @@ export default function UsersPage() {
         )}
 
         {!loading && !error && (
-          <div className="mt-6 overflow-hidden rounded-xl border bg-white">
+          <div className="mt-6 overflow-x-auto ui-card">
             {users.length === 0 ? (
               <div className="p-8 text-center text-slate-500">
                 No users yet.
@@ -87,7 +89,7 @@ export default function UsersPage() {
                     <th className="px-5 py-3">Name</th>
                     <th className="px-5 py-3">Username</th>
                     <th className="px-5 py-3">Email</th>
-                    <th className="px-5 py-3"></th>
+                    <th className="ui-row-actions px-5 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
 
@@ -115,13 +117,8 @@ export default function UsersPage() {
                         {user.email}
                       </td>
 
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={`/users/${user.id}`}
-                          className="font-medium text-slate-900 underline"
-                        >
-                          View / Edit
-                        </Link>
+                      <td className="ui-row-actions px-5 py-4 text-right">
+                        <EditLink href={`/users/${user.id}`} label={`Edit user ${user.first_name} ${user.last_name}`} />
                       </td>
                     </tr>
                   ))}

@@ -1,5 +1,6 @@
 // Module 9 browser check: insurance payments / adjustments.
 import {
+  postInsurancePayment,
   BASE, api, assert, createCharge, createClinician, createDiagnosis, createPatient, createPayer, createPolicy,
   createServiceCode, expectText, launch, login, logout, must, recorder, shot, submittedClaim, uid, userWithRoles, today,
 } from "./lib.mjs";
@@ -76,9 +77,8 @@ try {
     assert((await page.getByTestId("unallocated-total").innerText()) === "$0.00", "unallocated total");
     await shot(page, "m9-partial-entry");
 
-    await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-    await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/);
-    await expectText(page, "Insurance payment posted");
+    await postInsurancePayment(page);
+    await expectText(page, "Insurance payment of");
     partialPaymentUrl = page.url().split("?")[0];
   });
 
@@ -120,8 +120,7 @@ try {
     assert(await submit.isEnabled(), "submit must be enabled for a zero-dollar EOB");
     await shot(page, "m9-zero-eob-entry");
 
-    await submit.click();
-    await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/);
+    await postInsurancePayment(page);
     await expectText(page, "Insurance payment of $0.00");
     await expectText(page, "Contractual Writeoff: $70.00");
     await expectText(page, "Deductible): $30.00");
@@ -151,8 +150,7 @@ try {
     await page.fill("#ip-amount", "30.00");
     await page.fill("#ip-reference", "CHK-M9-FINAL");
     await page.getByTestId("remit-line-0").locator('input[id^="paid-"]').fill("30.00");
-    await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-    await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/);
+    await postInsurancePayment(page);
 
     await page.goto(`${BASE}/billing/claims/${claim1.id}`);
     await expectText(page, "Paid / adjudicated");
@@ -192,20 +190,13 @@ try {
     assert(claim.lines[0].insurance_balance === "30.00", "balance restored");
   });
 
-  await r.step("wrong-role user cannot post an insurance payment", async () => {
+  await r.step("another workspace cannot see or post to this claim", async () => {
     await logout(page);
     await login(page, scheduler);
     await openEntryForm();
-    await selectPayerAndFind(claim1.claim_number);
-    await page.getByRole("button", { name: new RegExp(`Add ${claim1.claim_number} line 1`) }).click();
-    await page.fill("#ip-amount", "10.00");
-    await page.getByTestId("remit-line-0").locator('input[id^="paid-"]').fill("10.00");
-    await page.getByTestId("remit-line-0").getByRole("checkbox").uncheck();
-    await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-    await expectText(page, "do not have permission");
-
-    const direct = await api("POST", "/api/insurance-payments", scheduler.token, {});
-    assert(direct.status === 403, `direct API call status ${direct.status}`);
+    assert(await page.locator("#ip-payer option").count() === 1, "foreign payers are hidden");
+    const direct = await api("GET", `/api/claims/${claim1.id}`, scheduler.token);
+    assert(direct.status === 404, `direct API call status ${direct.status}`);
     const anonymous = await api("POST", "/api/insurance-payments", null, {});
     assert(anonymous.status === 401, `anonymous status ${anonymous.status}`);
   });

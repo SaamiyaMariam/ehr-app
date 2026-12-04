@@ -1,5 +1,7 @@
 "use client";
 
+import { inputClass, labelClass } from "@/lib/ui";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -23,12 +25,6 @@ type PayerOption = {
   payer_id: string;
   is_active: boolean;
 };
-
-const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500";
-
-const labelClass =
-  "mb-1 block text-sm font-medium text-slate-700";
 
 export default function InsurancePolicyForm({
   initialPolicy,
@@ -92,7 +88,7 @@ export default function InsurancePolicyForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Insurance
         </h2>
@@ -179,7 +175,7 @@ export default function InsurancePolicyForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Coverage
         </h2>
@@ -234,7 +230,7 @@ export default function InsurancePolicyForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Appointment Limits
         </h2>
@@ -299,7 +295,7 @@ export default function InsurancePolicyForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Policy Holder
         </h2>
@@ -445,7 +441,7 @@ export default function InsurancePolicyForm({
         </div>
       </section>
 
-      <section className="rounded-xl border bg-white p-6">
+      <section className="ui-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           Other
         </h2>
@@ -484,7 +480,7 @@ export default function InsurancePolicyForm({
       <div className="flex justify-end">
         <button
           disabled={saving}
-          className="rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          className="ui-button ui-button-primary"
         >
           {saving ? "Saving..." : submitLabel}
         </button>

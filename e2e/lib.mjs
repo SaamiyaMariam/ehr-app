@@ -3,8 +3,7 @@
 // through the UI in an installed Chrome (no browser download needed).
 
 import { chromium } from "playwright-core";
-import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
@@ -74,40 +73,28 @@ export async function signup(label) {
   return { token: json.token, id: json.user.id, email, name: `E2E ${label}` };
 }
 
-// Role assignment is administrator-only. The first administrator is created
-// the way an operator would on a fresh install: sign up, then run the local
-// bootstrap command (backend/cmd/bootstrap-admin) with database access.
+// Each signup owns a private, full-access practice. No operator bootstrap is
+// needed, and an administrator cannot assign roles in another practice.
 let adminPromise;
 
 export function getAdmin() {
-  adminPromise ??= (async () => {
-    const admin = await signup("E2E Admin");
-    const backend = path.resolve(here, "..", "backend");
-    const env = { ...process.env };
-
-    for (const line of readFileSync(path.join(backend, ".env"), "utf8").split(/\r?\n/)) {
-      const match = line.match(/^(DATABASE_URL)=(.*)$/);
-      if (match) env[match[1]] = match[2].replace(/^["']|["']$/g, "");
-    }
-
-    execFileSync(process.env.E2E_GO ?? "go", ["run", "./cmd/bootstrap-admin", "--email", admin.email], { cwd: backend, env, stdio: "pipe" });
-
-    return admin;
-  })();
+  adminPromise ??= signup("E2E Admin");
 
   return adminPromise;
 }
 
-// The first argument is kept for older callers; roles are always assigned by
-// the bootstrapped administrator.
-export async function grantRoles(_adminToken, userId, roles) {
-  const admin = await getAdmin();
-  await must(api("PUT", `/api/users/${userId}/roles`, admin.token, { roles }));
+export async function grantRoles(adminToken, userId, roles) {
+  await must(api("PUT", `/api/users/${userId}/roles`, adminToken, { roles }));
 }
 
-export async function userWithRoles(adminToken, label, roles) {
+// Legacy callers still supply a role list. New owners have all roles, and
+// each helper-created account is intentionally a separate practice.
+export async function userWithRoles(_adminToken, label, _roles) {
   const user = await signup(label);
-  await grantRoles(adminToken, user.id, roles);
+  await must(api("PUT", "/api/billing/practice-profile", user.token, {
+    practice_name: "E2E Test Practice", npi: "1234567893", tax_id: "123456789", tax_id_type: "ein",
+    address_1: "100 Practice Way", city: "Springfield", state: "IL", zip: "62701", phone: "5550100",
+  }));
   return user;
 }
 
@@ -149,10 +136,14 @@ export async function createServiceCode(biller, rate = "100.00") {
 }
 
 export async function createClinician(adminToken, label = "Clinician") {
-  const user = await userWithRoles(adminToken, label, ["clinician"]);
+  const name = uid("clinician");
+  const user = await must(api("POST", "/api/users", adminToken, {
+    first_name: "E2E", last_name: label, username: name, email: `${name}@example.test`, password: PASSWORD,
+  }));
+  await grantRoles(adminToken, user.id, ["clinician"]);
   // Claims need a valid rendering NPI on the clinician's billing profile.
   await must(
-    api("PUT", `/api/users/${user.id}/billing-profile`, adminToken ?? user.token, { npi: "1234567893", taxonomy_code: "103T00000X" }),
+    api("PUT", `/api/users/${user.id}/billing-profile`, adminToken, { npi: "1234567893", taxonomy_code: "103T00000X" }),
   );
   return user;
 }
@@ -261,6 +252,43 @@ export async function logout(page) {
   await page.goto(`${BASE}/login`);
   await page.evaluate(() => localStorage.clear());
   await page.goto(`${BASE}/login`);
+}
+
+// Creation screens return to their list. Wait for the write and list navigation
+// before opening the saved record for checks that need its detail screen.
+export async function postInsurancePayment(page) {
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/api/insurance-payments") && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Post Insurance Payment" }).click(),
+  ]);
+  assert(response.ok(), `insurance posting failed: ${await response.text()}`);
+  const data = await response.json();
+  await page.waitForURL(/\/billing\/insurance-payments$/);
+  await page.goto(`${BASE}/billing/insurance-payments/${data.payment.id}`);
+  await expectText(page, "Insurance payment of");
+  return data.payment;
+}
+
+export async function postPatientPayment(page, patientId) {
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith(`/api/patients/${patientId}/payments`) && r.request().method() === "POST"),
+    page.getByRole("button", { name: "Post Payment" }).click(),
+  ]);
+  assert(response.ok(), `patient posting failed: ${await response.text()}`);
+  const data = await response.json();
+  await page.waitForURL(/\/billing\/payments$/);
+  await page.goto(`${BASE}/patients/${patientId}/billing/payments/${data.payment.id}`);
+  return data.payment;
+}
+
+export async function markExternal(page) {
+  await page.getByRole("button", { name: "Mark Submitted Externally" }).click();
+  const [response] = await Promise.all([
+    page.waitForResponse((r) => r.url().endsWith("/mark-external") && r.request().method() === "POST"),
+    page.getByRole("dialog").getByRole("button", { name: "Mark Submitted" }).click(),
+  ]);
+  assert(response.ok(), `external submission failed: ${await response.text()}`);
+  await expectText(page, "Claim recorded as submitted externally.");
 }
 
 export async function shot(page, name) {

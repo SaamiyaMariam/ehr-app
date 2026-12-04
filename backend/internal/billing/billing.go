@@ -7,10 +7,12 @@ import (
 	"regexp"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"ehr-backend/internal/database"
 )
 
 type Handler struct {
-	db *pgxpool.Pool
+	db *database.Store
 
 	// clearinghouse is nil unless a real provider is configured; electronic
 	// submission then fails with CLEARINGHOUSE_NOT_CONFIGURED.
@@ -18,7 +20,7 @@ type Handler struct {
 }
 
 func NewHandler(db *pgxpool.Pool) *Handler {
-	return &Handler{db: db, clearinghouse: clearinghouseFromEnv()}
+	return &Handler{db: database.NewStore(db), clearinghouse: clearinghouseFromEnv()}
 }
 
 func writeJSON(w http.ResponseWriter, status int, value any) {

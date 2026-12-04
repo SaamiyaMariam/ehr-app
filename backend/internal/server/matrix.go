@@ -42,7 +42,7 @@ func (r *Router) Markdown() string {
 	fmt.Fprintln(&b, "|---|---|---|")
 	fmt.Fprintf(&b, "| `public` | no token | %d |\n", counts[AccessPublic])
 	fmt.Fprintf(&b, "| `session` | valid token for an active account, no role needed (own session only) | %d |\n", counts[AccessSession])
-	fmt.Fprintf(&b, "| `authenticated` | active account holding at least one role (\"staff\"); self sign-ups see nothing until given a role | %d |\n", counts[AccessAuth])
+	fmt.Fprintf(&b, "| `authenticated` | active account holding at least one role in its workspace; new workspace owners receive all roles | %d |\n", counts[AccessAuth])
 	fmt.Fprintf(&b, "| `roles` | one of the listed roles | %d |\n", counts[AccessRoles])
 	fmt.Fprintf(&b, "| `self_or_roles` | the user themself, otherwise one of the listed roles | %d |\n", counts[AccessSelfOrRoles])
 	fmt.Fprintln(&b)

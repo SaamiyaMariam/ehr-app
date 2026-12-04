@@ -561,7 +561,7 @@ func (h *Handler) CreatePatientPayment(w http.ResponseWriter, r *http.Request) {
 			patient_id, payment_date, amount, method, reference_number, check_number, notes, idempotency_key, created_by
 		)
 		VALUES ($1, $2::date, $3::numeric, $4, NULLIF($5, ''), NULLIF($6, ''), NULLIF($7, ''), $8, $9)
-		ON CONFLICT (idempotency_key) DO NOTHING
+		ON CONFLICT (workspace_id, idempotency_key) DO NOTHING
 		RETURNING id
 		`,
 		patientID, in.PaymentDate, formatMoney(amount), in.Method, in.ReferenceNumber, in.CheckNumber, in.Notes,

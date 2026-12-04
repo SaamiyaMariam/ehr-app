@@ -1,5 +1,6 @@
 // Module 10 browser check: balance engine (summary cards, ledger, breakdown).
 import {
+  postInsurancePayment, postPatientPayment,
   API, BASE, assert, assertCards, createCharge, createClinician, createDiagnosis, createPatient, createPayer, createPolicy,
   createServiceCode, expectText, launch, login, recorder, shot, submittedClaim, uid, userWithRoles, api, must,
 } from "./lib.mjs";
@@ -25,8 +26,7 @@ const chargeUrl = `${BASE}/patients/${patient.id}/billing/charges/${charge.id}`;
 async function patientPaysUI(amount) {
   await page.goto(`${BASE}/patients/${patient.id}/billing/payments/new`);
   await page.fill("#pay-amount", amount);
-  await page.getByRole("button", { name: "Post Payment" }).click();
-  await page.waitForURL(/billing\/payments\/[0-9a-f-]{36}/);
+  await postPatientPayment(page, patient.id);
   return page.url().split("/").pop();
 }
 
@@ -55,8 +55,7 @@ try {
     const line = page.getByTestId("remit-line-0");
     await line.locator('input[id^="paid-"]').fill("30.00");
     await line.getByRole("checkbox").uncheck();
-    await page.getByRole("button", { name: "Post Insurance Payment" }).click();
-    await page.waitForURL(/insurance-payments\/[0-9a-f-]{36}/);
+    await postInsurancePayment(page);
     await assertCards(page, patient.id, { patient: "$0.00", insurance: "$50.00", total: "$50.00", credit: "$0.00" }, "after insurance payment");
   });
 

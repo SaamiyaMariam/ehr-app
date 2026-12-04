@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -98,15 +99,8 @@ export default function SuperbillsPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link href={`/patients/${params.id}/billing`} className="text-sm font-medium text-slate-600">
-            ← Back to Billing
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl space-y-6 px-6 py-8">
+        <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Superbills</h1>
           <p className="mt-1 text-sm text-slate-500">
@@ -120,7 +114,7 @@ export default function SuperbillsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-slate-900">Eligible Services</h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+          <div className="mt-3 overflow-x-auto ui-card">
             {charges === null ? (
               <div className="p-6 text-center text-slate-500">Loading services...</div>
             ) : charges.length === 0 ? (
@@ -170,7 +164,7 @@ export default function SuperbillsPage() {
 
         <section>
           <h2 className="text-lg font-semibold text-slate-900">Generated Superbills</h2>
-          <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+          <div className="mt-3 overflow-x-auto ui-card">
             {superbills.length === 0 ? (
               <div className="p-6 text-center text-slate-500">No superbills generated yet.</div>
             ) : (

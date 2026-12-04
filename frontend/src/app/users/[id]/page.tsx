@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -145,18 +146,8 @@ export default function UserPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href="/users"
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Users
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href="/users">Users</BackLink>
         {error && (
           <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">
             {error}

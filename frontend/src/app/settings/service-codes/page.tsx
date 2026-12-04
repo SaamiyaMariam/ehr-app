@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -92,7 +94,7 @@ export default function ServiceCodesPage() {
           <h1 className="text-2xl font-semibold text-slate-900">Service Codes</h1>
           <Link
             href="/settings/service-codes/new"
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+            className="ui-button ui-button-primary"
           >
             Add Service Code
           </Link>
@@ -117,7 +119,7 @@ export default function ServiceCodesPage() {
         )}
 
         {!loading && (
-          <div className="mt-6 overflow-x-auto rounded-xl border bg-white">
+          <div className="mt-6 overflow-x-auto ui-card">
             {serviceCodes.length === 0 ? (
               <div className="p-8 text-center text-slate-500">
                 No service codes yet.
@@ -178,17 +180,12 @@ export default function ServiceCodesPage() {
                       </td>
 
                       <td className="whitespace-nowrap px-5 py-4 text-right">
-                        <Link
-                          href={`/settings/service-codes/${serviceCode.id}`}
-                          className="font-medium underline"
-                        >
-                          View / Edit
-                        </Link>
+                        <EditLink href={`/settings/service-codes/${serviceCode.id}`} label={`Edit service code ${serviceCode.code}`} />
 
                         <button
                           type="button"
                           onClick={() => toggleStatus(serviceCode)}
-                          className="ml-4 font-medium underline"
+                          className="ml-4 ui-text-link"
                         >
                           {serviceCode.is_active ? "Disable" : "Enable"}
                         </button>

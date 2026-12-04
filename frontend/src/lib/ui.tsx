@@ -1,21 +1,20 @@
-// Shared styling + small display helpers for billing screens. Class strings
-// match the ones already used across the existing forms.
+// Shared controls and display helpers across the practice workspace.
 
 export const inputClass =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500";
+  "ui-input";
 
 export const labelClass = "mb-1 block text-sm font-medium text-slate-700";
 
 export const primaryButtonClass =
-  "rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50";
+  "ui-button ui-button-primary";
 
 export const secondaryButtonClass =
-  "rounded-lg border bg-white px-4 py-2 text-sm font-medium text-slate-900 disabled:opacity-50";
+  "ui-button ui-button-secondary";
 
 export const linkButtonClass =
-  "font-medium text-slate-900 underline disabled:opacity-50";
+  "ui-text-link disabled:opacity-50";
 
-export const cardClass = "rounded-xl border bg-white p-6";
+export const cardClass = "ui-card p-6";
 
 type Tone = "green" | "slate" | "amber" | "red" | "blue";
 

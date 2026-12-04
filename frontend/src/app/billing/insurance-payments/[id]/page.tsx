@@ -1,5 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -121,7 +123,7 @@ export default function InsurancePaymentPage() {
       <BillingNav />
 
       <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-        <Link href="/billing/insurance-payments" className="text-sm font-medium text-slate-600">← Back to Insurance Payments</Link>
+        <BackLink href="/billing/insurance-payments">Insurance Payments</BackLink>
 
         <ErrorBox message={error} />
         <SuccessBox message={message} />
@@ -158,7 +160,7 @@ export default function InsurancePaymentPage() {
 
             <section>
               <h2 className="text-lg font-semibold text-slate-900">Adjudicated Lines</h2>
-              <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+              <div className="mt-3 overflow-x-auto ui-card">
                 {payment.allocations?.length === 0 ? (
                   <div className="p-6 text-center text-slate-500">No claim lines have been adjudicated on this payment.</div>
                 ) : (

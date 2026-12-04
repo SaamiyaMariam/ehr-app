@@ -1,5 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { FormEvent, useCallback, useEffect, useState } from "react";
@@ -128,9 +130,7 @@ export default function ClaimPage() {
       <BillingNav />
 
       <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
-        <Link href="/billing/claims" className="text-sm font-medium text-slate-600">
-          ← Back to Claims
-        </Link>
+        <BackLink href="/billing/claims">Claims</BackLink>
 
         <ErrorBox message={error} />
         <SuccessBox message={message} />
@@ -261,7 +261,7 @@ export default function ClaimPage() {
 
             <section>
               <h2 className="text-lg font-semibold text-slate-900">Service Lines</h2>
-              <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+              <div className="mt-3 overflow-x-auto ui-card">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b bg-slate-50">
                     <tr>
@@ -363,7 +363,7 @@ export default function ClaimPage() {
                 <ul className="mt-3 space-y-2 text-sm">
                   {claim.follow_up_claims?.map((c) => (
                     <li key={c.id} className="flex flex-wrap items-center gap-2">
-                      <Link href={`/billing/claims/${c.id}`} className="font-medium underline">{c.claim_number}</Link>
+                      <Link href={`/billing/claims/${c.id}`} className="ui-text-link">{c.claim_number}</Link>
                       <span className="capitalize text-slate-500">{c.sequence}</span>
                       <Badge tone={claimStatus(c.status).tone}>{claimStatus(c.status).label}</Badge>
                     </li>
@@ -375,7 +375,7 @@ export default function ClaimPage() {
             {(claim.remittances?.length ?? 0) > 0 && (
               <section aria-labelledby="remittances-heading">
                 <h2 id="remittances-heading" className="text-lg font-semibold text-slate-900">Insurance Payments</h2>
-                <div className="mt-3 overflow-x-auto rounded-xl border bg-white">
+                <div className="mt-3 overflow-x-auto ui-card">
                   <table className="w-full text-left text-sm">
                     <thead className="border-b bg-slate-50">
                       <tr>

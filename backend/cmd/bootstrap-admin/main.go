@@ -56,7 +56,7 @@ func main() {
 	var userID string
 	var active bool
 
-	err = conn.QueryRow(ctx, `SELECT id::text, is_active FROM users WHERE LOWER(email) = $1`, address).Scan(&userID, &active)
+	err = conn.QueryRow(ctx, `SELECT user_id::text, is_active FROM login_accounts WHERE LOWER(email) = $1`, address).Scan(&userID, &active)
 	if err == pgx.ErrNoRows {
 		fatal("no user with that email exists; the person must sign up first")
 	}
@@ -71,8 +71,9 @@ func main() {
 	tag, err := conn.Exec(
 		ctx,
 		`
-		INSERT INTO user_roles (user_id, role_id)
-		SELECT $1::uuid, id FROM roles WHERE key = 'practice_administrator'
+		INSERT INTO user_roles (workspace_id, user_id, role_id)
+		SELECT a.workspace_id, a.user_id, r.id FROM login_accounts a CROSS JOIN roles r
+		WHERE a.user_id = $1::uuid AND r.key = 'practice_administrator'
 		ON CONFLICT DO NOTHING
 		`,
 		userID,

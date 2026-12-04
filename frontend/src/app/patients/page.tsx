@@ -1,5 +1,7 @@
 "use client";
 
+import { EditLink } from "@/components/record-actions";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -68,7 +70,7 @@ export default function PatientsPage() {
             <h1 className="text-2xl font-semibold text-slate-900">Patients</h1>
             <Link
               href="/patients/new"
-              className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white"
+              className="ui-button ui-button-primary"
             >
               Add Patient
             </Link>
@@ -92,7 +94,7 @@ export default function PatientsPage() {
         )}
 
         {!loading && !error && (
-          <div className="mt-6 overflow-hidden rounded-xl border bg-white">
+          <div className="mt-6 overflow-x-auto ui-card">
             {patients.length === 0 ? (
               <div className="p-8 text-center text-slate-500">
                 No patients yet.
@@ -105,7 +107,7 @@ export default function PatientsPage() {
                     <th className="px-5 py-3">Date of birth</th>
                     <th className="px-5 py-3">Email</th>
                     <th className="px-5 py-3">Phone</th>
-                    <th className="px-5 py-3"></th>
+                    <th className="ui-row-actions px-5 py-3"><span className="sr-only">Actions</span></th>
                   </tr>
                 </thead>
 
@@ -137,13 +139,8 @@ export default function PatientsPage() {
                         {patient.mobile_phone || "—"}
                       </td>
 
-                      <td className="px-5 py-4 text-right">
-                        <Link
-                          href={`/patients/${patient.id}`}
-                          className="font-medium text-slate-900 underline"
-                        >
-                          View / Edit
-                        </Link>
+                      <td className="ui-row-actions px-5 py-4 text-right">
+                        <EditLink href={`/patients/${patient.id}`} label={`Edit patient ${patient.first_name} ${patient.last_name}`} />
                       </td>
                     </tr>
                   ))}

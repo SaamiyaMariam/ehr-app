@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { BackLink } from "@/components/record-actions";
+
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
@@ -144,18 +145,8 @@ export default function PriorAuthorizationPage() {
 
   return (
     <main className="flex-1 bg-slate-100">
-      <nav aria-label="Page navigation" className="border-b bg-white">
-        <div className="mx-auto max-w-5xl px-6 py-4">
-          <Link
-            href={policyPath}
-            className="text-sm font-medium text-slate-600"
-          >
-            ← Back to Insurance Policy
-          </Link>
-        </div>
-      </nav>
-
       <div className="mx-auto max-w-5xl px-6 py-8">
+        <BackLink href={policyPath}>Insurance Policy</BackLink>
         {loading && <p>Loading prior authorization...</p>}
 
         {error && (
@@ -197,7 +188,7 @@ export default function PriorAuthorizationPage() {
               <button
                 type="button"
                 onClick={toggleStatus}
-                className="rounded-lg border bg-white px-4 py-2 text-sm font-medium"
+                className="ui-button ui-button-secondary"
               >
                 {authorization.is_active
                   ? "Disable Authorization"
