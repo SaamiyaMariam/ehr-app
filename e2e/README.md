@@ -23,6 +23,9 @@ node module13.mjs    # secondary insurance
 node final.mjs       # the whole workflow (records named "E2E FINAL ...")
 node workspaces.mjs  # two real signups, empty workspaces, isolation and relogin
 node loading-states.mjs # delayed loading, pending buttons, retry, mobile and reduced motion
+node auth-startup.mjs   # mocked cold starts, one auth submission, cancellation and errors
+node api-cache.mjs      # isolated cache lifetime, invalidation, account isolation and request sharing
+node navigation-cache.mjs # mocked UI navigation, fresh records after edits and logout isolation
 ```
 
 Screenshots are written to `artifacts/` (git-ignored). Each script exits

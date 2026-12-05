@@ -45,9 +45,12 @@ func (s *Store) BeginTx(ctx context.Context, options pgx.TxOptions) (pgx.Tx, err
 	if err != nil {
 		return nil, err
 	}
-	if _, err = tx.Exec(ctx, "SET LOCAL ROLE ehr_workspace_app"); err == nil {
-		_, err = tx.Exec(ctx, "SELECT set_config('ehr.workspace_id', $1, true)", id)
-	}
+	// Send both transaction-local settings together to avoid an extra database
+	// round trip on every scoped read/write. Close drains and validates both.
+	batch := &pgx.Batch{}
+	batch.Queue("SET LOCAL ROLE ehr_workspace_app")
+	batch.Queue("SELECT set_config('ehr.workspace_id', $1, true)", id)
+	err = tx.SendBatch(ctx, batch).Close()
 	if err != nil {
 		rollback(tx)
 		return nil, err

@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { clearToken, getToken } from "@/lib/auth";
+import { apiFetch } from "@/lib/api";
 import { Icon, type IconName } from "@/components/ui-icons";
 
 const modules: { href: string; title: string; description: string; icon: IconName }[] = [
@@ -41,11 +42,7 @@ export default function DashboardPage() {
         return;
       }
 
-      const response = await fetch("/api/auth/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const response = await apiFetch("/api/auth/me");
 
       if (!response.ok) {
         clearToken();
@@ -58,9 +55,7 @@ export default function DashboardPage() {
 
       // New workspace owners have every role; legacy staff retain their
       // assigned permissions within the original practice.
-      const rolesResponse = await fetch(`/api/users/${me.id}/roles`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      const rolesResponse = await apiFetch(`/api/users/${me.id}/roles`);
 
       if (rolesResponse.ok) {
         setRoleCount((await rolesResponse.json()).length);

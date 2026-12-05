@@ -6,7 +6,10 @@
   "scripts": {
     "module9": "node module9.mjs",
     "workspaces": "node workspaces.mjs",
-    "loading-states": "node loading-states.mjs"
+    "loading-states": "node loading-states.mjs",
+    "auth-startup": "node auth-startup.mjs",
+    "api-cache": "node api-cache.mjs",
+    "navigation-cache": "node navigation-cache.mjs"
   },
   "dependencies": {
     "playwright-core": "^1.50.0"

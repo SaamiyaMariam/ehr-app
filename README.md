@@ -58,6 +58,31 @@ Local image build from repository root: `docker build -t ehr-api ./backend`.
 Supabase connection permissions and Render/Hostinger connectivity must still be
 verified with the real cloud deployment. Free hosting limits are provider-specific.
 
+## Navigation and startup performance
+
+Login and signup check API readiness before submitting credentials. During a
+long startup they keep a spinner visible and explain the wait. Only read-only
+readiness probes retry; authentication POSTs are submitted once. Readiness
+checks stop after two minutes, and leaving the screen cancels the operation.
+
+Authenticated API requests share simultaneous identical reads. Basic patient,
+user and role navigation data is cached in memory for 15 seconds; payer,
+clinician and service-code reference data for 30 seconds. Cached responses are
+bounded and cleared on login/logout, account changes, writes, cross-tab edits
+and window focus. Failed/ambiguous writes also invalidate old reads. Explicit
+`cache: "no-store"` bypasses this cache. Financial results and documents are not
+retained. Patient records are never saved to localStorage by this cache.
+
+The billing dashboard reuses one read-only workspace transaction for its metrics,
+and workspace database setup sends role and workspace settings in one batch.
+These changes reduce requests and network round trips; they do not remove a
+free hosting instance's startup delay or cross-region database latency.
+
+Administrator credentials belong in a secret manager or an ignored local file
+such as `.env.admin`, never in migrations or documentation. Removing historical
+default credentials from current files does not remove old Git history; rotate
+any previously used default password.
+
 ## Local prerequisites
 
 Install:

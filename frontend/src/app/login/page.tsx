@@ -3,45 +3,24 @@
 import { PendingLabel } from "@/components/loading";
 
 import Link from "next/link";
-import { FormEvent, useState } from "react";
+import { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { setToken } from "@/lib/auth";
+import { useAuthRequest } from "@/lib/use-auth-request";
 
 export default function LoginPage() {
   const router = useRouter();
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { submit, error, loading, message } = useAuthRequest();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setError("");
-    setLoading(true);
-
     const form = new FormData(event.currentTarget);
-
-    try {
-      const response = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: form.get("email"),
-          password: form.get("password"),
-        }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        setError(data.error || "Unable to login");
-        return;
-      }
-
+    const data = await submit("/api/auth/login", {
+      email: form.get("email"), password: form.get("password"),
+    });
+    if (data) {
       setToken(data.token);
       router.push("/dashboard");
-    } catch {
-      setError("Unable to connect to the server");
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -80,7 +59,8 @@ export default function LoginPage() {
             />
           </div>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {message && <p role="status" className="text-sm text-slate-600">{message}</p>}
 
           <button
             type="submit"

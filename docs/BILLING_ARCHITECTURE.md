@@ -334,12 +334,12 @@ See [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) for every route.
   workspace; a practice administrator has no access to another practice.
 - **Role assignment is administrator-only**; the last active administrator cannot
   be removed. Users can read / edit only their own record unless administrator.
-- **Seeded administrator**: migration `013_seed_full_access_admin.sql` creates
-  `admin@ehr.local` (username `ehr_admin`) with initial password
-  `EHR-Admin!2026-7Qx9` and every available role. This account can create users
-  and assign their roles from the Users pages. The migration stores a bcrypt
-  hash and can be rerun without duplicating users or roles or resetting an
-  existing password. Change the initial password before deploying the app.
+- **Administrator provisioning**: no default administrator credentials are
+  shipped. Migration `013_seed_full_access_admin.sql` is retained as a no-op
+  to preserve numbering. Signup gives a new private workspace owner every
+  role, including practice administrator. Store operator credentials only in
+  ignored local files or a secret manager. Existing installations must rotate
+  any password previously published in repository history.
 - **Additional administrator**: run the local operator command (database access
   required) — never an endpoint:
   ```

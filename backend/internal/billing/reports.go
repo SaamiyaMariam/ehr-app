@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // Work queues: the single definition of which claims need attention. The
@@ -51,6 +53,14 @@ type BillingDashboard struct {
 // workspace. Only metrics the schema really supports are included.
 func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 	d := BillingDashboard{Claims: map[string]int{}, ClearinghouseConfigured: h.clearinghouse != nil}
+	// All metrics use one scoped transaction instead of repeatedly opening,
+	// setting up, and committing a transaction for each query.
+	tx, err := h.db.BeginTx(r.Context(), pgx.TxOptions{AccessMode: pgx.ReadOnly})
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not load the billing dashboard")
+		return
+	}
+	defer tx.Rollback(r.Context())
 
 	keys := make([]string, 0, len(claimQueues))
 	selects := make([]string, 0, len(claimQueues))
@@ -66,7 +76,7 @@ func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 		dest[i] = &counts[i]
 	}
 
-	if err := h.db.QueryRow(r.Context(), "SELECT "+strings.Join(selects, ", ")+" FROM claims cm").Scan(dest...); err != nil {
+	if err := tx.QueryRow(r.Context(), "SELECT "+strings.Join(selects, ", ")+" FROM claims cm").Scan(dest...); err != nil {
 		writeError(w, http.StatusInternalServerError, "could not load the billing dashboard")
 		return
 	}
@@ -75,7 +85,7 @@ func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 		d.Claims[key] = counts[i]
 	}
 
-	if err := h.db.QueryRow(
+	if err := tx.QueryRow(
 		r.Context(),
 		`
 		SELECT COALESCE(SUM(patient_balance), 0)::numeric(12,2)::text,
@@ -90,7 +100,7 @@ func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Insurance services still on no claim.
-	if err := h.db.QueryRow(
+	if err := tx.QueryRow(
 		r.Context(),
 		`
 		SELECT COUNT(*), COALESCE(SUM(b.insurance_balance), 0)::numeric(12,2)::text
@@ -106,7 +116,7 @@ func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.db.QueryRow(
+	if err := tx.QueryRow(
 		r.Context(),
 		`
 		SELECT COUNT(*), COALESCE(SUM(unapplied), 0)::numeric(12,2)::text
@@ -124,6 +134,10 @@ func (h *Handler) GetBillingDashboard(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := tx.Commit(r.Context()); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not load the billing dashboard")
+		return
+	}
 	writeJSON(w, http.StatusOK, d)
 }
 
