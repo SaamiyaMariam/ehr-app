@@ -9,6 +9,7 @@ import (
 
 	"ehr-backend/internal/database"
 	"ehr-backend/internal/server"
+	"ehr-backend/migrations"
 )
 
 func main() {
@@ -23,6 +24,11 @@ func main() {
 	}
 
 	ctx := context.Background()
+	if os.Getenv("RUN_MIGRATIONS") == "true" {
+		if err := migrations.Run(ctx, databaseURL, os.Getenv("DATABASE_SCHEMA")); err != nil {
+			log.Fatalf("migrations failed: %v", err)
+		}
+	}
 
 	db, err := database.Connect(ctx, databaseURL)
 	if err != nil {
@@ -34,8 +40,12 @@ func main() {
 
 	handler, _ := server.New(db, jwtSecret)
 
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "8080"
+	}
 	srv := &http.Server{
-		Addr:              ":8080",
+		Addr:              ":" + port,
 		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
@@ -43,7 +53,7 @@ func main() {
 		IdleTimeout:       2 * time.Minute,
 	}
 
-	log.Println("EHR API running on http://localhost:8080")
+	log.Printf("EHR API listening on port %s", port)
 
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)

@@ -1,0 +1,14 @@
+.git
+.env
+.env.*
+**/.env
+**/.env.*
+*.pem
+*.key
+*.exe
+*.log
+tmp
+bin
+coverage*
+app
+api
