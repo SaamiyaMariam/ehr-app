@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -82,9 +84,7 @@ export default function PatientsPage() {
         </div>
 
         {loading && (
-          <p className="mt-8 text-slate-500">
-            Loading patients...
-          </p>
+          <div className="ui-card mt-6"><TableSkeleton label="Loading patients" /></div>
         )}
 
         {error && (

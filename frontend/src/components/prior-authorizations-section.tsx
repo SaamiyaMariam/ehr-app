@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -142,9 +144,7 @@ export default function PriorAuthorizationsSection({
 
       <div className="mt-4 overflow-x-auto ui-card">
         {loading ? (
-          <div className="p-8 text-center text-slate-500">
-            Loading prior authorizations...
-          </div>
+          <TableSkeleton label="Loading prior authorizations" />
         ) : authorizations.length === 0 ? (
           <div className="p-8 text-center text-slate-500">
             No prior authorizations yet.

@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, PendingLabel } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -152,7 +154,7 @@ export default function NewPatientPaymentPage() {
           {mode === "manual" && (
             <div className="mt-4 overflow-x-auto">
               {openCharges === null ? (
-                <p className="text-sm text-slate-500">Loading open balances...</p>
+                <LoadingState label="Loading open balances" />
               ) : openCharges.length === 0 ? (
                 <p className="text-sm text-slate-500">No open patient balances. The payment will be kept as credit.</p>
               ) : (
@@ -198,7 +200,7 @@ export default function NewPatientPaymentPage() {
         <ErrorBox message={error} />
 
         <div className="flex justify-end">
-          <button disabled={saving} className={primaryButtonClass}>{saving ? "Posting..." : "Post Payment"}</button>
+          <button disabled={saving} className={primaryButtonClass} aria-busy={saving}>{saving ? <PendingLabel>Posting...</PendingLabel> : "Post Payment"}</button>
         </div>
       </form>
     </main>

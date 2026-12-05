@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton, ValueSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -115,7 +117,7 @@ export default function BalanceSummary({ patientId }: { patientId: string }) {
             className="ui-card ui-card-link metric-card text-left"
           >
             <div className="text-sm text-slate-500">{c.label}</div>
-            <div className="mt-1 text-2xl font-semibold text-slate-900">{c.value === undefined ? "…" : money(c.value)}</div>
+            <div className="mt-1 text-2xl font-semibold text-slate-900">{c.value === undefined ? <ValueSkeleton /> : money(c.value)}</div>
             <div className="mt-1 text-xs text-slate-500">{c.hint}</div>
           </button>
         ))}
@@ -150,7 +152,7 @@ export default function BalanceSummary({ patientId }: { patientId: string }) {
 
         <div className="mt-3 overflow-x-auto rounded-lg border">
           {!ledger ? (
-            <div className="p-4 text-center text-sm text-slate-500">Loading ledger...</div>
+            <TableSkeleton label="Loading ledger" />
           ) : ledger.items.length === 0 ? (
             <div className="p-4 text-center text-sm text-slate-500">No financial activity yet.</div>
           ) : (

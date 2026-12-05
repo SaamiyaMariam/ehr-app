@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { inputClass, labelClass } from "@/lib/ui";
 
 import { FormEvent, useState } from "react";
@@ -225,8 +227,9 @@ export default function PayerForm({
         <button
           disabled={saving}
           className="ui-button ui-button-primary"
-        >
-          {saving ? "Saving..." : submitLabel}
+         aria-busy={saving}
+       >
+          {saving ? <PendingLabel>Saving...</PendingLabel> : submitLabel}
         </button>
       </div>
     </form>

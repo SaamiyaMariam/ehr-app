@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -122,7 +124,7 @@ export default function PatientStatementsPage() {
 
         <div className="overflow-x-auto ui-card">
           {statements === null ? (
-            <div className="p-6 text-center text-slate-500">Loading statements...</div>
+            <TableSkeleton label="Loading statements" />
           ) : statements.length === 0 ? (
             <div className="p-6 text-center text-slate-500">No statements have been generated for this patient.</div>
           ) : (

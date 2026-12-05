@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -157,7 +159,7 @@ export default function NewInsurancePaymentPage() {
 
         <div className="flex justify-end gap-3">
           <Link href="/billing/insurance-payments" className={secondaryButtonClass}>Cancel</Link>
-          <button disabled={busy} className={primaryButtonClass}>{busy ? "Posting..." : "Post Insurance Payment"}</button>
+          <button disabled={busy} className={primaryButtonClass} aria-busy={busy}>{busy ? <PendingLabel>Posting...</PendingLabel> : "Post Insurance Payment"}</button>
         </div>
       </form>
     </main>

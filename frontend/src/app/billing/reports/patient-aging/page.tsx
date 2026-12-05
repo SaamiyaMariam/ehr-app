@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -153,7 +155,7 @@ export default function PatientAgingPage() {
 
         <div className="overflow-x-auto ui-card">
           {!report ? (
-            <div className="p-6 text-center text-slate-500">Loading report...</div>
+            <TableSkeleton label="Loading report" />
           ) : report.items.length === 0 ? (
             <div className="p-6 text-center text-slate-500">No patient balances match these filters.</div>
           ) : (
@@ -216,8 +218,8 @@ export default function PatientAgingPage() {
             </nav>
             <div className="flex items-center gap-3 text-sm">
               <span role="status">{selected.size} selected</span>
-              <button type="button" disabled={busy || selected.size === 0} className={primaryButtonClass} onClick={generate}>
-                {busy ? "Generating..." : "Generate Statements for Selected"}
+              <button type="button" disabled={busy || selected.size === 0} className={primaryButtonClass} onClick={generate} aria-busy={busy}>
+                {busy ? <PendingLabel>Generating...</PendingLabel> : "Generate Statements for Selected"}
               </button>
             </div>
           </div>

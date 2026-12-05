@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
 
@@ -40,7 +42,7 @@ export default function ClaimsPage() {
       <BillingNav />
 
       <div className="mx-auto max-w-7xl px-6 py-8">
-        <Suspense fallback={<p className="text-sm text-slate-500">Loading...</p>}>
+        <Suspense fallback={<LoadingState label="Loading" />}>
           <Claims />
         </Suspense>
       </div>

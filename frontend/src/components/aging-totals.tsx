@@ -1,6 +1,7 @@
 "use client";
 
 import { money } from "@/lib/ui";
+import { ValueSkeleton } from "@/components/loading";
 import { AgingTotals, bucketKeys } from "@/types/reports";
 
 // Bucket totals as buttons: choosing one narrows the report to that bucket.
@@ -25,12 +26,12 @@ export default function AgingTotalsCards({
           className={`ui-card ui-card-link p-4 text-left ${active === b.value ? "border-slate-900 ring-1 ring-slate-900" : ""}`}
         >
           <div className="text-sm text-slate-500">{b.label}</div>
-          <div className="mt-1 text-xl font-semibold text-slate-900">{totals ? money(totals[b.key]) : "…"}</div>
+          <div className="mt-1 text-xl font-semibold text-slate-900">{totals ? money(totals[b.key]) : <ValueSkeleton />}</div>
         </button>
       ))}
       <div className="rounded-xl border bg-slate-50 p-4" data-testid="bucket-total">
         <div className="text-sm text-slate-500">Total</div>
-        <div className="mt-1 text-xl font-semibold text-slate-900">{totals ? money(totals.total) : "…"}</div>
+        <div className="mt-1 text-xl font-semibold text-slate-900">{totals ? money(totals.total) : <ValueSkeleton />}</div>
       </div>
     </div>
   );

@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, PendingLabel } from "@/components/loading";
+
 import { inputClass } from "@/lib/ui";
 
 import { BackLink, EditLink } from "@/components/record-actions";
@@ -197,7 +199,7 @@ export default function PatientBillingPage() {
     <main className="flex-1 bg-slate-100">
       <div className="mx-auto max-w-5xl px-6 py-8">
         <BackLink href={`/patients/${params.id}`}>Patient</BackLink>
-        {loading && <p>Loading billing...</p>}
+        {loading && <LoadingState label="Loading billing" />}
 
         {error && (
           <div className="rounded-lg bg-red-50 p-4 text-red-700">
@@ -262,8 +264,9 @@ export default function PatientBillingPage() {
                 <button
                   disabled={savingSettings}
                   className="ui-button ui-button-primary"
-                >
-                  {savingSettings ? "Saving..." : "Save Billing Settings"}
+                 aria-busy={savingSettings}
+               >
+                  {savingSettings ? <PendingLabel>Saving...</PendingLabel> : "Save Billing Settings"}
                 </button>
               </div>
             </form>

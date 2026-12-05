@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -65,9 +67,7 @@ export default function UsersPage() {
         </p>
 
         {loading && (
-          <p className="mt-6 text-slate-500">
-            Loading users...
-          </p>
+          <div className="ui-card mt-6"><TableSkeleton label="Loading users" /></div>
         )}
 
         {error && (

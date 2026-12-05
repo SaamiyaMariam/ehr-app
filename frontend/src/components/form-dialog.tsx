@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { ErrorBox, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from "@/lib/ui";
@@ -122,7 +124,7 @@ export default function FormDialog({ open, title, description, fields, confirmLa
 
         <div className="flex justify-end gap-3">
           <button type="button" onClick={onClose} className={secondaryButtonClass}>Cancel</button>
-          <button disabled={busy} className={primaryButtonClass}>{busy ? "Working..." : confirmLabel}</button>
+          <button disabled={busy} className={primaryButtonClass} aria-busy={busy}>{busy ? <PendingLabel>Working...</PendingLabel> : confirmLabel}</button>
         </div>
       </form>
     </dialog>

@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -145,7 +147,7 @@ export default function RemittanceLines({
 
             <div className="mt-3 overflow-x-auto rounded-lg border">
               {!result ? (
-                <div className="p-4 text-center text-sm text-slate-500">Loading claims...</div>
+                <TableSkeleton label="Loading claims" />
               ) : items.length === 0 ? (
                 <div className="p-4 text-center text-sm text-slate-500">No outstanding claim lines for this payer.</div>
               ) : (

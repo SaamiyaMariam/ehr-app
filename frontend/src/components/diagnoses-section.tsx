@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -187,8 +189,8 @@ export default function DiagnosesSection({ patientId }: { patientId: string }) {
             onChange={(e) => setDescription(e.target.value)}
           />
         </div>
-        <button disabled={saving} className={primaryButtonClass}>
-          {saving ? "Adding..." : "Add Diagnosis"}
+        <button disabled={saving} className={primaryButtonClass} aria-busy={saving}>
+          {saving ? <PendingLabel>Adding...</PendingLabel> : "Add Diagnosis"}
         </button>
         <label className="flex items-center gap-2 text-sm md:col-span-3">
           <input type="checkbox" checked={primary} onChange={(e) => setPrimary(e.target.checked)} />

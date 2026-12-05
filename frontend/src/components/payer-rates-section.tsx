@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -238,8 +240,9 @@ export default function PayerRatesSection({ payerId }: { payerId: string }) {
             onClick={saveAssignments}
             disabled={saving}
             className={primaryButtonClass}
-          >
-            {saving ? "Saving..." : "Save Clinician Assignments"}
+           aria-busy={saving}
+         >
+            {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Clinician Assignments"}
           </button>
         </div>
       </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { CardSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -70,8 +72,14 @@ export default function DashboardPage() {
 
   if (!user) {
     return (
-      <main className="flex flex-1 items-center justify-center">
-        Loading...
+      <main className="flex-1 bg-slate-100">
+        <div className="mx-auto max-w-7xl px-6 py-10 sm:py-12">
+          <div aria-hidden="true" className="mb-8 space-y-3">
+            <span className="ui-skeleton block h-9 w-48" />
+            <span className="ui-skeleton block h-4 w-2/3 max-w-sm" />
+          </div>
+          <CardSkeleton label="Loading your workspace" variant="module" />
+        </div>
       </main>
     );
   }

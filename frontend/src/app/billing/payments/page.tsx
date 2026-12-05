@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -23,6 +25,7 @@ export default function PaymentsPage() {
   const [applied, setApplied] = useState(emptyFilters);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paged | null>(null);
+  const [searching, setSearching] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -38,21 +41,29 @@ export default function PaymentsPage() {
     let stale = false;
 
     async function load() {
-      const query = new URLSearchParams({ page: String(page), page_size: "25" });
-      Object.entries(applied).forEach(([k, v]) => v && query.set(k, v));
-
-      const response = await apiFetch(`/api/patient-payments?${query}`);
-      const data = await response.json();
-
-      if (stale) return;
-
-      if (!response.ok) {
-        setError(data.error || "Unable to load payments");
-        return;
-      }
-
+      setSearching(true);
       setError("");
-      setResult(data);
+      try {
+        const query = new URLSearchParams({ page: String(page), page_size: "25" });
+        Object.entries(applied).forEach(([k, v]) => v && query.set(k, v));
+
+        const response = await apiFetch(`/api/patient-payments?${query}`);
+        const data = await response.json();
+
+        if (stale) return;
+
+        if (!response.ok) {
+          setError(data.error || "Unable to load payments");
+          return;
+        }
+
+        setError("");
+        setResult(data);
+      } catch (err) {
+        if (!stale) setError(err instanceof Error ? err.message : "Unable to load results");
+      } finally {
+        if (!stale) setSearching(false);
+      }
     }
 
     load();
@@ -65,7 +76,7 @@ export default function PaymentsPage() {
   function search(event: FormEvent) {
     event.preventDefault();
     setPage(1);
-    setApplied(filters);
+    setApplied({ ...filters });
   }
 
   const totalPages = result ? Math.max(1, Math.ceil(result.total / result.page_size)) : 1;
@@ -134,15 +145,15 @@ export default function PaymentsPage() {
             </div>
             <div className="flex gap-3 md:col-span-5 md:justify-end">
               <button type="button" className={secondaryButtonClass} onClick={() => { setFilters(emptyFilters); setApplied(emptyFilters); setPage(1); }}>Clear</button>
-              <button className={primaryButtonClass}>Search</button>
+              <button className={primaryButtonClass} disabled={searching} aria-busy={searching}>{searching ? <PendingLabel>Searching...</PendingLabel> : "Search"}</button>
             </div>
           </form>
 
           <div className="mt-3"><ErrorBox message={error} /></div>
 
           <div className="mt-3 overflow-x-auto ui-card">
-            {!result ? (
-              <div className="p-6 text-center text-slate-500">Loading payments...</div>
+            {searching || !result ? (
+              !error && <TableSkeleton label="Loading payments" />
             ) : result.items.length === 0 ? (
               <div className="p-6 text-center text-slate-500">No payments match these filters.</div>
             ) : (

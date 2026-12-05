@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -84,8 +86,9 @@ export default function LoginPage() {
             type="submit"
             disabled={loading}
             className="ui-button ui-button-primary w-full"
-          >
-            {loading ? "Signing in..." : "Login"}
+           aria-busy={loading}
+         >
+            {loading ? <PendingLabel>Signing in...</PendingLabel> : "Login"}
           </button>
         </form>
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -443,8 +445,8 @@ export default function ChargeForm({ patientId, initialCharge, submitLabel, lock
       <ErrorBox message={error} />
 
       <div className="flex justify-end">
-        <button disabled={saving || (!locked && previewError !== "")} className={primaryButtonClass}>
-          {saving ? "Saving..." : submitLabel}
+        <button disabled={saving || (!locked && previewError !== "")} className={primaryButtonClass} aria-busy={saving}>
+          {saving ? <PendingLabel>Saving...</PendingLabel> : submitLabel}
         </button>
       </div>
     </form>

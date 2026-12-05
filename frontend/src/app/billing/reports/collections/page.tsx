@@ -1,5 +1,7 @@
 "use client";
 
+import { CardSkeleton } from "@/components/loading";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import BillingNav from "@/components/billing-nav";
@@ -109,6 +111,8 @@ export default function CollectionsPage() {
         </form>
 
         <ErrorBox message={error} />
+
+        {!report && !error && <CardSkeleton label="Loading collections report" count={4} />}
 
         {report && (
           <>

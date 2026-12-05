@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -194,7 +196,7 @@ export default function BatchStatementsPage() {
 
         <div className="overflow-x-auto ui-card">
           {!candidates ? (
-            <div className="p-6 text-center text-slate-500">Loading patients...</div>
+            <TableSkeleton label="Loading patients" />
           ) : candidates.items.length === 0 ? (
             <div className="p-6 text-center text-slate-500">No patients with an open patient balance match these filters.</div>
           ) : (
@@ -255,8 +257,8 @@ export default function BatchStatementsPage() {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-sm text-slate-600" role="status">{selected.size} patient{selected.size === 1 ? "" : "s"} selected</span>
-            <button type="button" disabled={busy || selected.size === 0} className={primaryButtonClass} onClick={generate}>
-              {busy ? "Generating..." : "Generate Open Balance Statements"}
+            <button type="button" disabled={busy || selected.size === 0} className={primaryButtonClass} onClick={generate} aria-busy={busy}>
+              {busy ? <PendingLabel>Generating...</PendingLabel> : "Generate Open Balance Statements"}
             </button>
           </div>
         </section>
@@ -288,7 +290,7 @@ export default function BatchStatementsPage() {
           <h2 className="text-lg font-semibold text-slate-900">Recent statements</h2>
           <div className="mt-3 overflow-x-auto ui-card">
             {!recent ? (
-              <div className="p-6 text-center text-slate-500">Loading...</div>
+              <TableSkeleton label="Loading" />
             ) : recent.items.length === 0 ? (
               <div className="p-6 text-center text-slate-500">No statements yet.</div>
             ) : (

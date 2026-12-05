@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -76,7 +78,7 @@ export default function TransactionsSection({ patientId, onChanged }: Props) {
 
       <div className="mt-4 overflow-x-auto ui-card">
         {loading ? (
-          <div className="p-8 text-center text-slate-500">Loading transactions...</div>
+          <TableSkeleton label="Loading transactions" />
         ) : charges.length === 0 ? (
           <div className="p-8 text-center text-slate-500">No billable services yet.</div>
         ) : (

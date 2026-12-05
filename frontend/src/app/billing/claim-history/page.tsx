@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -143,7 +145,7 @@ export default function ClaimHistoryPage() {
 
         <div className="mt-4 overflow-x-auto ui-card">
           {!result ? (
-            <div className="p-8 text-center text-slate-500">Loading claim history...</div>
+            <TableSkeleton label="Loading claim history" />
           ) : result.items.length === 0 ? (
             <div className="p-8 text-center text-slate-500">No claim events match these filters.</div>
           ) : (

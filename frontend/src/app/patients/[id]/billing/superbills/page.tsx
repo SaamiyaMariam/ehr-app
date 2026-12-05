@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -116,7 +118,7 @@ export default function SuperbillsPage() {
           <h2 className="text-lg font-semibold text-slate-900">Eligible Services</h2>
           <div className="mt-3 overflow-x-auto ui-card">
             {charges === null ? (
-              <div className="p-6 text-center text-slate-500">Loading services...</div>
+              <TableSkeleton label="Loading services" />
             ) : charges.length === 0 ? (
               <div className="p-6 text-center text-slate-500">No direct or out-of-network services.</div>
             ) : (
@@ -156,8 +158,8 @@ export default function SuperbillsPage() {
             )}
           </div>
           <div className="mt-3 flex justify-end">
-            <button type="button" onClick={generate} disabled={busy || selected.length === 0} className={primaryButtonClass}>
-              {busy ? "Generating..." : `Generate Superbill (${selected.length})`}
+            <button type="button" onClick={generate} disabled={busy || selected.length === 0} className={primaryButtonClass} aria-busy={busy}>
+              {busy ? <PendingLabel>Generating...</PendingLabel> : `Generate Superbill (${selected.length})`}
             </button>
           </div>
         </section>

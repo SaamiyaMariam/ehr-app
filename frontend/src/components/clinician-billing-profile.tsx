@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -56,7 +58,7 @@ export default function ClinicianBillingProfile({ userId }: { userId: string }) 
   }
 
   if (!profile) {
-    return <ErrorBox message={error} />;
+    return error ? <ErrorBox message={error} /> : <LoadingState label="Loading billing profile" />;
   }
 
   return (
@@ -85,8 +87,8 @@ export default function ClinicianBillingProfile({ userId }: { userId: string }) 
       </div>
 
       <div className="mt-5 flex justify-end">
-        <button disabled={saving} className={primaryButtonClass}>
-          {saving ? "Saving..." : "Save Billing Profile"}
+        <button disabled={saving} className={primaryButtonClass} aria-busy={saving}>
+          {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Billing Profile"}
         </button>
       </div>
     </form>

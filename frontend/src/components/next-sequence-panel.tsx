@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -138,8 +140,8 @@ export default function NextSequencePanel({ claim, onMessage }: { claim: Claim; 
       )}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" disabled={busy || !evaluation.can_create} onClick={create} className={primaryButtonClass}>
-          {busy ? "Creating..." : `Create ${label(next)} Claim`}
+        <button type="button" disabled={busy || !evaluation.can_create} aria-busy={busy} onClick={create} className={primaryButtonClass}>
+          {busy ? <PendingLabel>Creating...</PendingLabel> : `Create ${label(next)} Claim`}
         </button>
         {evaluation.can_create && evaluation.lines.some((l) => !l.eligible) && (
           <span className="text-xs text-slate-500">Services that are not eligible are left off the claim.</span>

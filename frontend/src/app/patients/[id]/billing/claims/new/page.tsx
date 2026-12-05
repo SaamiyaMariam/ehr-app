@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -97,7 +99,7 @@ export default function NewClaimPage() {
         <ErrorBox message={error} />
 
         {charges === null ? (
-          <p className="text-slate-500">Loading billable services...</p>
+          <LoadingState label="Loading billable services" />
         ) : charges.length === 0 ? (
           <div className="ui-card p-8 text-center text-slate-500">
             No insurance-billed services are waiting for a claim.

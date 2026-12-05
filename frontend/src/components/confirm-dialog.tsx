@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useRef, useState } from "react";
 
 import { ErrorBox, inputClass, labelClass, secondaryButtonClass } from "@/lib/ui";
@@ -105,8 +107,9 @@ export default function ConfirmDialog({
             className={`ui-button ${
               danger ? "bg-red-700 text-white hover:bg-red-800" : "ui-button-primary"
             }`}
-          >
-            {busy ? "Working..." : confirmLabel}
+           aria-busy={busy}
+         >
+            {busy ? <PendingLabel>Working...</PendingLabel> : confirmLabel}
           </button>
         </div>
       </form>

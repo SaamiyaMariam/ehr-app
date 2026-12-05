@@ -1,5 +1,7 @@
 "use client";
 
+import { CardSkeleton, LoadingState } from "@/components/loading";
+
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -38,7 +40,7 @@ function DashboardCards() {
   }, []);
 
   if (error) return <ErrorBox message={error} />;
-  if (!data) return <p className="text-sm text-slate-500">Loading dashboard...</p>;
+  if (!data) return <CardSkeleton label="Loading billing dashboard" />;
 
   const c = data.claims;
 
@@ -122,7 +124,7 @@ export default function BillingPage() {
 
         <section aria-labelledby="transactions-heading">
           <h2 id="transactions-heading" className="mb-3 text-lg font-semibold text-slate-900">Billing Transactions</h2>
-          <Suspense fallback={<p className="text-sm text-slate-500">Loading...</p>}>
+          <Suspense fallback={<LoadingState label="Loading" />}>
             <Transactions />
           </Suspense>
         </section>

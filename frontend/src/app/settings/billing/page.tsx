@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, PendingLabel } from "@/components/loading";
+
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState } from "react";
@@ -97,6 +99,8 @@ export default function BillingSettingsPage() {
         <ErrorBox message={error} />
         <SuccessBox message={message} />
 
+        {!settings && !error && <LoadingState label="Loading billing settings" />}
+
         {settings && (
           <form onSubmit={save} className={cardClass}>
             <h2 className="text-lg font-semibold text-slate-900">
@@ -156,8 +160,8 @@ export default function BillingSettingsPage() {
             </div>
 
             <div className="mt-5 flex justify-end">
-              <button disabled={saving} className={primaryButtonClass}>
-                {saving ? "Saving..." : "Save Billing Settings"}
+              <button disabled={saving} className={primaryButtonClass} aria-busy={saving}>
+                {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Billing Settings"}
               </button>
             </div>
           </form>

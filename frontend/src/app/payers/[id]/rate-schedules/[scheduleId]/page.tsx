@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -98,7 +100,7 @@ export default function RateSchedulePage() {
     <main className="flex-1 bg-slate-100">
       <div className="mx-auto max-w-5xl space-y-5 px-6 py-8">
         <BackLink href={`/payers/${params.id}`}>Payer</BackLink>
-        {loading && <p>Loading rate schedule...</p>}
+        {loading && <LoadingState label="Loading rate schedule" />}
         <ErrorBox message={error} />
 
         {schedule && (

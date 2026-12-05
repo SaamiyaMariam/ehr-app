@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import { EditLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -59,9 +61,7 @@ export default function PayersPage() {
         </div>
 
         {loading && (
-          <p className="mt-6 text-slate-500">
-            Loading payers...
-          </p>
+          <div className="ui-card mt-6"><TableSkeleton label="Loading payers" /></div>
         )}
 
         {error && (

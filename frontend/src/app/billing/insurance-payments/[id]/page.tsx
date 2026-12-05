@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -127,6 +129,8 @@ export default function InsurancePaymentPage() {
 
         <ErrorBox message={error} />
         <SuccessBox message={message} />
+
+        {!payment && !error && <LoadingState label="Loading insurance payment" />}
 
         {payment && (
           <>

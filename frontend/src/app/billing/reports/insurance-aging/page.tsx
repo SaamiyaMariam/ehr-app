@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -133,7 +135,7 @@ export default function InsuranceAgingPage() {
 
         <div className="overflow-x-auto ui-card">
           {!report ? (
-            <div className="p-6 text-center text-slate-500">Loading report...</div>
+            <TableSkeleton label="Loading report" />
           ) : report.items.length === 0 ? (
             <div className="p-6 text-center text-slate-500">No insurance balances match these filters.</div>
           ) : (

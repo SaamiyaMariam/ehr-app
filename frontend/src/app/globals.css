@@ -158,12 +158,41 @@
   .role-group { border-radius: 1rem; background: #fafaf7; padding: 1rem; }
   .role-option { border-radius: 0.625rem; padding: 0.5rem; margin-left: -0.5rem; cursor: pointer; }
   .role-option:hover { background: #efefe7; }
+  .ui-spinner {
+    display: inline-block;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-bottom-color: transparent;
+    border-radius: 50%;
+    animation: ui-spin 800ms linear infinite;
+  }
+  .ui-spinner-small { width: 1rem; height: 1rem; }
+  .ui-loading { display: flex; align-items: center; justify-content: center; min-height: 10rem; padding: 2rem; }
+  .ui-loading-mark { display: grid; place-items: center; width: 4rem; height: 4rem; border-radius: 50%; background: #f1eee7; color: #5c6750; }
+  .ui-skeleton {
+    display: inline-block;
+    border-radius: 0.375rem;
+    background: linear-gradient(100deg, #eceee5 20%, #f7f8f3 40%, #eceee5 60%);
+    background-size: 200% 100%;
+    animation: ui-shimmer 1.8s ease-in-out infinite;
+  }
+  .ui-table-skeleton { overflow: hidden; border-radius: inherit; }
+  .ui-skeleton-row { display: grid; grid-template-columns: 1.4fr 1fr 1fr 0.6fr; align-items: center; gap: 1.5rem; min-height: 4rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--line); }
+  .ui-skeleton-row:last-child { border-bottom: 0; }
+  .ui-skeleton-row-heading { min-height: 3rem; background: #fafaf7; }
 }
+
+@keyframes ui-spin { to { transform: rotate(360deg); } }
+@keyframes ui-shimmer { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 
 @media (max-width: 640px) {
   main > div.mx-auto { padding-left: 1rem; padding-right: 1rem; }
   .ui-card { border-radius: 1rem; }
   .module-card { min-height: 12rem; }
+  .ui-skeleton-row { gap: 0.875rem; padding-left: 1rem; padding-right: 1rem; }
   .ui-row-actions {
     position: sticky;
     right: 0;
@@ -179,4 +208,5 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .ui-card-link:hover { transform: none; }
+  .ui-spinner, .ui-skeleton { animation: none; }
 }

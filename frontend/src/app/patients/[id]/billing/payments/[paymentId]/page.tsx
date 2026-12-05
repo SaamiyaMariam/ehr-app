@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -80,6 +82,8 @@ export default function PatientPaymentPage() {
         <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
         <ErrorBox message={error} />
         <SuccessBox message={message} />
+
+        {!payment && !error && <LoadingState label="Loading payment" />}
 
         {payment && (
           <>

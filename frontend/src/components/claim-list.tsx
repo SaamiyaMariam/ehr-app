@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -36,6 +38,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
   const [applied, setApplied] = useState<Filters>({ ...emptyFilters, ...initial });
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paged | null>(null);
+  const [searching, setSearching] = useState(true);
   const [payers, setPayers] = useState<{ id: string; payer_name: string }[]>([]);
   const [clinicians, setClinicians] = useState<{ id: string; first_name: string; last_name: string }[]>([]);
   const [error, setError] = useState("");
@@ -57,23 +60,31 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
     let stale = false;
 
     async function load() {
-      const query = new URLSearchParams({ page: String(page), page_size: "25" });
-      Object.entries({ ...applied, ...JSON.parse(fixedKey) }).forEach(
-        ([key, value]) => value && query.set(key, String(value)),
-      );
-
-      const response = await apiFetch(`/api/claims?${query}`);
-      const data = await response.json();
-
-      if (stale) return;
-
-      if (!response.ok) {
-        setError(data.error || "Unable to load claims");
-        return;
-      }
-
+      setSearching(true);
       setError("");
-      setResult(data);
+      try {
+        const query = new URLSearchParams({ page: String(page), page_size: "25" });
+        Object.entries({ ...applied, ...JSON.parse(fixedKey) }).forEach(
+          ([key, value]) => value && query.set(key, String(value)),
+        );
+
+        const response = await apiFetch(`/api/claims?${query}`);
+        const data = await response.json();
+
+        if (stale) return;
+
+        if (!response.ok) {
+          setError(data.error || "Unable to load claims");
+          return;
+        }
+
+        setError("");
+        setResult(data);
+      } catch (err) {
+        if (!stale) setError(err instanceof Error ? err.message : "Unable to load results");
+      } finally {
+        if (!stale) setSearching(false);
+      }
     }
 
     load();
@@ -86,7 +97,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
   function submit(event: FormEvent) {
     event.preventDefault();
     setPage(1);
-    setApplied(filters);
+    setApplied({ ...filters });
   }
 
   function field(key: string, label: string, type = "text") {
@@ -131,7 +142,7 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
             <button type="button" className={secondaryButtonClass} onClick={() => { setFilters(emptyFilters); setApplied(emptyFilters); setPage(1); }}>
               Clear
             </button>
-            <button className={primaryButtonClass}>Search</button>
+            <button className={primaryButtonClass} disabled={searching} aria-busy={searching}>{searching ? <PendingLabel>Searching...</PendingLabel> : "Search"}</button>
           </div>
         </form>
       )}
@@ -139,8 +150,8 @@ export default function ClaimList({ fixed = {}, initial = {}, showFilters = true
       <div className="mt-4"><ErrorBox message={error} /></div>
 
       <div className="mt-4 overflow-x-auto ui-card">
-        {!result ? (
-          <div className="p-8 text-center text-slate-500">Loading claims...</div>
+        {searching || !result ? (
+          !error && <TableSkeleton label="Loading claims" />
         ) : result.items.length === 0 ? (
           <div className="p-8 text-center text-slate-500">No claims found.</div>
         ) : (

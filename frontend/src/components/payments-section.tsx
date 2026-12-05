@@ -1,5 +1,7 @@
 "use client";
 
+import { TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -38,7 +40,7 @@ export default function PaymentsSection({ patientId }: { patientId: string }) {
 
       <div className="mt-3 overflow-x-auto ui-card">
         {payments === null ? (
-          <div className="p-6 text-center text-slate-500">Loading payments...</div>
+          <TableSkeleton label="Loading payments" />
         ) : payments.length === 0 ? (
           <div className="p-6 text-center text-slate-500">No patient payments yet.</div>
         ) : (

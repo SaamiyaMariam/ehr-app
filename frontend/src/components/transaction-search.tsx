@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel, TableSkeleton } from "@/components/loading";
+
 import Link from "next/link";
 import { FormEvent, useEffect, useState } from "react";
 
@@ -40,6 +42,7 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
   const [exporting, setExporting] = useState(false);
   const [page, setPage] = useState(1);
   const [result, setResult] = useState<Paged | null>(null);
+  const [searching, setSearching] = useState(true);
   const [clinicians, setClinicians] = useState<Option[]>([]);
   const [payers, setPayers] = useState<Option[]>([]);
   const [codes, setCodes] = useState<Option[]>([]);
@@ -63,23 +66,31 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
     let stale = false;
 
     async function search() {
-      const query = new URLSearchParams({ page: String(page), page_size: "25" });
-      Object.entries(applied).forEach(([key, value]) => value && query.set(key, value));
-
-      const response = await apiFetch(`/api/billing/transactions?${query}`);
-      const data = await response.json();
-
-      if (stale) {
-        return;
-      }
-
-      if (!response.ok) {
-        setError(data.error || "Unable to search transactions");
-        return;
-      }
-
+      setSearching(true);
       setError("");
-      setResult(data);
+      try {
+        const query = new URLSearchParams({ page: String(page), page_size: "25" });
+        Object.entries(applied).forEach(([key, value]) => value && query.set(key, value));
+
+        const response = await apiFetch(`/api/billing/transactions?${query}`);
+        const data = await response.json();
+
+        if (stale) {
+          return;
+        }
+
+        if (!response.ok) {
+          setError(data.error || "Unable to search transactions");
+          return;
+        }
+
+        setError("");
+        setResult(data);
+      } catch (err) {
+        if (!stale) setError(err instanceof Error ? err.message : "Unable to load results");
+      } finally {
+        if (!stale) setSearching(false);
+      }
     }
 
     search();
@@ -92,7 +103,7 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
   function submit(event: FormEvent) {
     event.preventDefault();
     setPage(1);
-    setApplied(filters);
+    setApplied({ ...filters });
   }
 
   // Exports exactly what the last search used.
@@ -185,13 +196,13 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
         {toggle("has_patient_balance", "Patient balance > 0")}
         {toggle("has_insurance_balance", "Insurance balance > 0")}
         <div className="flex flex-wrap gap-3 md:col-span-4 md:justify-end">
-          <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={exportCsv}>
-            {exporting ? "Exporting..." : "Export CSV"}
+          <button type="button" className={secondaryButtonClass} disabled={exporting} onClick={exportCsv} aria-busy={exporting}>
+            {exporting ? <PendingLabel>Exporting...</PendingLabel> : "Export CSV"}
           </button>
           <button type="button" className={secondaryButtonClass} onClick={() => { setFilters(emptyFilters); setApplied(emptyFilters); setPage(1); }}>
             Clear
           </button>
-          <button className={primaryButtonClass}>Search</button>
+          <button className={primaryButtonClass} disabled={searching} aria-busy={searching}>{searching ? <PendingLabel>Searching...</PendingLabel> : "Search"}</button>
         </div>
       </form>
 
@@ -200,8 +211,8 @@ export default function TransactionSearch({ initial = {} }: { initial?: Filters 
       </div>
 
       <div className="mt-4 overflow-x-auto ui-card">
-        {!result ? (
-          <div className="p-8 text-center text-slate-500">Loading transactions...</div>
+        {searching || !result ? (
+          !error && <TableSkeleton label="Loading transactions" />
         ) : result.items.length === 0 ? (
           <div className="p-8 text-center text-slate-500">No billing transactions match these filters.</div>
         ) : (

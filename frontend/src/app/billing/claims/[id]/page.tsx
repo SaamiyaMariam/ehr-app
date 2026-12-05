@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import Link from "next/link";
@@ -134,6 +136,8 @@ export default function ClaimPage() {
 
         <ErrorBox message={error} />
         <SuccessBox message={message} />
+
+        {!claim && !error && <LoadingState label="Loading claim" />}
 
         {claim && status && s && (
           <>

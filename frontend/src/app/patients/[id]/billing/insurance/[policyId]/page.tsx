@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -138,7 +140,7 @@ export default function InsurancePolicyPage() {
     <main className="flex-1 bg-slate-100">
       <div className="mx-auto max-w-5xl px-6 py-8">
         <BackLink href={`/patients/${params.id}/billing`}>Billing</BackLink>
-        {loading && <p>Loading insurance policy...</p>}
+        {loading && <LoadingState label="Loading insurance policy" />}
 
         {error && (
           <div className="mb-6 rounded-lg bg-red-50 p-4 text-red-700">

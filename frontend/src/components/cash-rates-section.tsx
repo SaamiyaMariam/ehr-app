@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState, PendingLabel } from "@/components/loading";
+
 import { useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -90,7 +92,7 @@ export default function CashRatesSection({ patientId }: { patientId: string }) {
       </p>
 
       {!loaded ? (
-        <p className="mt-4 text-sm text-slate-500">Loading cash rates...</p>
+        <LoadingState label="Loading cash rates" />
       ) : rows.length === 0 ? (
         <p className="mt-4 text-sm text-slate-500">No active service codes.</p>
       ) : (
@@ -142,8 +144,9 @@ export default function CashRatesSection({ patientId }: { patientId: string }) {
           onClick={save}
           disabled={saving || !loaded}
           className={primaryButtonClass}
-        >
-          {saving ? "Saving..." : "Save Cash Rates"}
+         aria-busy={saving}
+       >
+          {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Cash Rates"}
         </button>
       </div>
     </section>

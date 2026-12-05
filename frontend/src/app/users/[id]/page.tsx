@@ -1,5 +1,7 @@
 "use client";
 
+import { LoadingState } from "@/components/loading";
+
 import { BackLink } from "@/components/record-actions";
 
 import { useParams, useRouter } from "next/navigation";
@@ -139,7 +141,7 @@ export default function UserPage() {
   if (loading) {
     return (
       <main className="flex flex-1 items-center justify-center">
-        Loading user...
+        <LoadingState label="Loading user" />
       </main>
     );
   }

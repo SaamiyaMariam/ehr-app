@@ -1,5 +1,7 @@
 "use client";
 
+import { PendingLabel } from "@/components/loading";
+
 import { FormEvent, useEffect, useState } from "react";
 
 import { apiFetch } from "@/lib/api";
@@ -117,8 +119,8 @@ export default function PracticeProfileForm() {
       </div>
 
       <div className="mt-5 flex justify-end">
-        <button disabled={saving} className={primaryButtonClass}>
-          {saving ? "Saving..." : "Save Practice Profile"}
+        <button disabled={saving} className={primaryButtonClass} aria-busy={saving}>
+          {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Practice Profile"}
         </button>
       </div>
     </form>
