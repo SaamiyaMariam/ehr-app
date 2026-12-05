@@ -107,8 +107,8 @@ export default function ConfirmDialog({
             className={`ui-button ${
               danger ? "bg-red-700 text-white hover:bg-red-800" : "ui-button-primary"
             }`}
-           aria-busy={busy}
-         >
+            aria-busy={busy}
+          >
             {busy ? <PendingLabel>Working...</PendingLabel> : confirmLabel}
           </button>
         </div>

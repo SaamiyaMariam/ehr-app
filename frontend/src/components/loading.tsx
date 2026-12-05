@@ -15,7 +15,7 @@ export function LoadingState({ label = "Loading", className = "" }: LoadingProps
 
 export function PendingLabel({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex items-center justify-center gap-2" role="status">
+    <span className="inline-flex items-center justify-center gap-2" aria-live="polite">
       <Spinner className="ui-spinner-small" />
       {children}
     </span>
@@ -46,9 +46,9 @@ export function TableSkeleton({ label = "Loading records", className = "", rows 
   );
 }
 
-export function CardSkeleton({ label = "Loading dashboard", count = 6, variant = "metric" }: LoadingProps & { count?: number; variant?: "metric" | "module" }) {
+export function CardSkeleton({ label = "Loading dashboard", className = "", count = 6, variant = "metric" }: LoadingProps & { count?: number; variant?: "metric" | "module" }) {
   return (
-    <div role="status">
+    <div role="status" className={className}>
       <span className="sr-only">{label}</span>
       <div aria-hidden="true" className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: count }, (_, i) => (

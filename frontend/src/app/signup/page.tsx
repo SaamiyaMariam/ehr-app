@@ -125,8 +125,8 @@ export default function SignupPage() {
             type="submit"
             disabled={loading}
             className="ui-button ui-button-primary w-full"
-           aria-busy={loading}
-         >
+            aria-busy={loading}
+          >
             {loading ? <PendingLabel>Creating account...</PendingLabel> : "Sign up"}
           </button>
         </form>

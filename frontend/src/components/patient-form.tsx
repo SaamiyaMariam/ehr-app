@@ -504,8 +504,8 @@ export default function PatientForm({
         <button
           disabled={saving}
           className="ui-button ui-button-primary"
-         aria-busy={saving}
-       >
+          aria-busy={saving}
+        >
           {saving ? <PendingLabel>Saving...</PendingLabel> : submitLabel}
         </button>
       </div>

@@ -144,8 +144,8 @@ export default function CashRatesSection({ patientId }: { patientId: string }) {
           onClick={save}
           disabled={saving || !loaded}
           className={primaryButtonClass}
-         aria-busy={saving}
-       >
+          aria-busy={saving}
+        >
           {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Cash Rates"}
         </button>
       </div>

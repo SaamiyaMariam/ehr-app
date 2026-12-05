@@ -86,8 +86,8 @@ export default function LoginPage() {
             type="submit"
             disabled={loading}
             className="ui-button ui-button-primary w-full"
-           aria-busy={loading}
-         >
+            aria-busy={loading}
+          >
             {loading ? <PendingLabel>Signing in...</PendingLabel> : "Login"}
           </button>
         </form>

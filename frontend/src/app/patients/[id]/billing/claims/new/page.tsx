@@ -1,6 +1,6 @@
 "use client";
 
-import { LoadingState } from "@/components/loading";
+import { LoadingState, PendingLabel } from "@/components/loading";
 
 import { BackLink } from "@/components/record-actions";
 
@@ -157,8 +157,8 @@ export default function NewClaimPage() {
 
         <div className="flex items-center justify-end gap-4">
           <span className="text-sm text-slate-600">{selected.length} service(s) selected</span>
-          <button type="button" onClick={createClaim} disabled={creating || selected.length === 0} className={primaryButtonClass}>
-            {creating ? "Creating..." : "Create Claim"}
+          <button type="button" onClick={createClaim} disabled={creating || selected.length === 0} aria-busy={creating} className={primaryButtonClass}>
+            {creating ? <PendingLabel>Creating...</PendingLabel> : "Create Claim"}
           </button>
         </div>
       </div>

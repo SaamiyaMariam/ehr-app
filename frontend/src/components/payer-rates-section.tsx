@@ -240,8 +240,8 @@ export default function PayerRatesSection({ payerId }: { payerId: string }) {
             onClick={saveAssignments}
             disabled={saving}
             className={primaryButtonClass}
-           aria-busy={saving}
-         >
+            aria-busy={saving}
+          >
             {saving ? <PendingLabel>Saving...</PendingLabel> : "Save Clinician Assignments"}
           </button>
         </div>

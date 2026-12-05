@@ -336,8 +336,12 @@ export async function expectText(page, text, options = {}) {
 
 async function cardsLoaded(page) {
   await page.waitForFunction(() => {
-    const el = document.querySelector('[data-testid="card-total-outstanding"]');
-    return el && !el.textContent.includes("…");
+    // Wait for actual amounts so these checks work with any loading design.
+    return ["card-patient-balance", "card-insurance-balance", "card-total-outstanding", "card-patient-credit"].every((id) => {
+      const card = document.querySelector(`[data-testid="${id}"]`);
+      const value = card?.children[1]?.textContent?.trim() ?? "";
+      return /^-?\$[\d,]+\.\d{2}$/.test(value);
+    });
   });
 }
 

@@ -264,8 +264,8 @@ export default function PatientBillingPage() {
                 <button
                   disabled={savingSettings}
                   className="ui-button ui-button-primary"
-                 aria-busy={savingSettings}
-               >
+                  aria-busy={savingSettings}
+                >
                   {savingSettings ? <PendingLabel>Saving...</PendingLabel> : "Save Billing Settings"}
                 </button>
               </div>

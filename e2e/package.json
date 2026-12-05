@@ -5,7 +5,8 @@
   "description": "Real-browser end-to-end checks driven through an installed Chrome/Edge (no browser download)",
   "scripts": {
     "module9": "node module9.mjs",
-    "workspaces": "node workspaces.mjs"
+    "workspaces": "node workspaces.mjs",
+    "loading-states": "node loading-states.mjs"
   },
   "dependencies": {
     "playwright-core": "^1.50.0"
