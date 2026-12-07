@@ -6,6 +6,8 @@ import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 import { clearToken, getToken } from "@/lib/auth";
 import { Icon } from "@/components/ui-icons";
+import Image from "next/image";
+import logo from "./sharp-digital-academy-logo2.png";
 
 export default function AppHeader() {
   const pathname = usePathname();
@@ -95,7 +97,13 @@ export default function AppHeader() {
     <header className="app-header">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
         <Link href="/dashboard" className="app-brand shrink-0" aria-label="EHR dashboard">
-          <span className="brand-mark"><Icon name="plus" width="19" height="19" /></span>
+          <Image
+            src={logo}
+            alt="Sharp Digital Academy"
+            width={40}
+            height={40}
+            className="h-10 w-auto shrink-0 object-contain"
+          />
           EHR
           <span className="ml-3 hidden border-l pl-4 text-xs font-normal tracking-normal text-slate-500 sm:block">Practice workspace</span>
         </Link>
