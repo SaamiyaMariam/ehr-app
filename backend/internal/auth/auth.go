@@ -136,7 +136,11 @@ func (l *loginLimiter) reset(key string) {
 
 type contextKey string
 
-const userIDKey contextKey = "user_id"
+const (
+	userIDKey       contextKey = "user_id"
+	courseAdminKey  contextKey = "course_admin"
+	accessExpiryKey contextKey = "access_expiry"
+)
 
 // UserIDFromContext returns the authenticated user's ID set by RequireAuth.
 func UserIDFromContext(ctx context.Context) string {
@@ -205,11 +209,12 @@ func (h *Handler) RequireAnyRole(
 }
 
 type SignupRequest struct {
-	FirstName string `json:"first_name"`
-	LastName  string `json:"last_name"`
-	Username  string `json:"username"`
-	Email     string `json:"email"`
-	Password  string `json:"password"`
+	InvitationToken string `json:"invitation_token"`
+	FirstName       string `json:"first_name"`
+	LastName        string `json:"last_name"`
+	Username        string `json:"username"`
+	Email           string `json:"email"`
+	Password        string `json:"password"`
 }
 
 type LoginRequest struct {
@@ -218,13 +223,15 @@ type LoginRequest struct {
 }
 
 type UserResponse struct {
-	ID            string `json:"id"`
-	FirstName     string `json:"first_name"`
-	LastName      string `json:"last_name"`
-	Username      string `json:"username"`
-	Email         string `json:"email"`
-	WorkspaceID   string `json:"workspace_id"`
-	WorkspaceName string `json:"workspace_name"`
+	IsCourseAdmin   bool       `json:"is_course_admin"`
+	AccessExpiresAt *time.Time `json:"access_expires_at"`
+	ID              string     `json:"id"`
+	FirstName       string     `json:"first_name"`
+	LastName        string     `json:"last_name"`
+	Username        string     `json:"username"`
+	Email           string     `json:"email"`
+	WorkspaceID     string     `json:"workspace_id"`
+	WorkspaceName   string     `json:"workspace_name"`
 }
 
 type AuthResponse struct {
@@ -256,6 +263,10 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 	req.LastName = strings.TrimSpace(req.LastName)
 	req.Username = strings.TrimSpace(req.Username)
 	req.Email = strings.ToLower(strings.TrimSpace(req.Email))
+	if len(req.InvitationToken) != 43 {
+		writeError(w, http.StatusForbidden, "a valid invitation link is required to sign up")
+		return
+	}
 
 	if req.FirstName == "" ||
 		req.LastName == "" ||
@@ -309,40 +320,27 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	user := UserResponse{FirstName: req.FirstName, LastName: req.LastName,
-		Username: req.Username, Email: req.Email, WorkspaceName: req.FirstName + "'s practice"}
 	tx, err := h.db.Begin(r.Context())
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, "could not create account")
 		return
 	}
 	defer tx.Rollback(r.Context())
-	err = tx.QueryRow(r.Context(), `INSERT INTO workspaces (name) VALUES ($1) RETURNING id`,
-		user.WorkspaceName).Scan(&user.WorkspaceID)
-	if err == nil {
-		err = tx.QueryRow(r.Context(), `
-			INSERT INTO users (workspace_id, first_name, last_name, username, email, password_hash)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
-			user.WorkspaceID, req.FirstName, req.LastName, req.Username, req.Email, string(passwordHash)).Scan(&user.ID)
+	var invitationID string
+	var expiresAt time.Time
+	err = tx.QueryRow(r.Context(), `SELECT id, clock_timestamp() + access_days * INTERVAL '1 day'
+		FROM course_invitations WHERE token_hash=$1 AND LOWER(email)=$2
+		AND revoked_at IS NULL AND accepted_at IS NULL AND expires_at > clock_timestamp()
+		FOR UPDATE`, invitationHash(req.InvitationToken), req.Email).Scan(&invitationID, &expiresAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		writeError(w, http.StatusForbidden, "invitation is invalid, expired, already used, or belongs to a different email")
+		return
 	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `UPDATE workspaces SET owner_user_id = $1 WHERE id = $2`, user.ID, user.WorkspaceID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "could not verify invitation")
+		return
 	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `
-			INSERT INTO user_roles (workspace_id, user_id, role_id) SELECT $1, $2, id FROM roles`, user.WorkspaceID, user.ID)
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO practice_billing_settings (workspace_id) VALUES ($1)`, user.WorkspaceID)
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `INSERT INTO practice_billing_profile (workspace_id) VALUES ($1)`, user.WorkspaceID)
-	}
-	if err == nil {
-		_, err = tx.Exec(r.Context(), `
-			INSERT INTO login_accounts (user_id, workspace_id, email, username, password_hash, is_active)
-			SELECT id, workspace_id, email, username, password_hash, is_active FROM users WHERE id = $1`, user.ID)
-	}
+	user, err := ProvisionAccount(r.Context(), tx, req, string(passwordHash), &expiresAt)
 	if err != nil {
 		var pgerr *pgconn.PgError
 		if errors.As(err, &pgerr) && pgerr.Code == "23505" {
@@ -358,6 +356,10 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "could not create sample workspace")
 			return
 		}
+	}
+	if _, err := tx.Exec(r.Context(), `UPDATE course_invitations SET accepted_at=NOW(), accepted_by=$2 WHERE id=$1`, invitationID, user.ID); err != nil {
+		writeError(w, http.StatusInternalServerError, "could not redeem invitation")
+		return
 	}
 
 	token, err := h.createToken(user.ID)
@@ -407,7 +409,9 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		`
 		SELECT
 			u.id, u.first_name, u.last_name, u.username, u.email,
-			a.password_hash, a.is_active, a.workspace_id, w.name
+			a.password_hash,
+			a.is_active AND NOT a.access_disabled AND (a.access_expires_at IS NULL OR a.access_expires_at > clock_timestamp()),
+			a.workspace_id, w.name, a.is_course_admin, a.access_expires_at
 		FROM login_accounts a JOIN users u ON u.id = a.user_id
 		JOIN workspaces w ON w.id = a.workspace_id
 		WHERE LOWER(a.email) = LOWER($1)
@@ -423,6 +427,8 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		&isActive,
 		&user.WorkspaceID,
 		&user.WorkspaceName,
+		&user.IsCourseAdmin,
+		&user.AccessExpiresAt,
 	)
 
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -449,7 +455,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 	// Only someone who proved the password learns the account is switched
 	// off; a wrong password cannot be used to probe which accounts exist.
 	if !isActive {
-		writeError(w, http.StatusUnauthorized, "account is inactive")
+		writeError(w, http.StatusUnauthorized, "account is inactive or course access has expired; contact your course administrator")
 		return
 	}
 
@@ -475,6 +481,8 @@ func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var user UserResponse
+	user.IsCourseAdmin, _ = r.Context().Value(courseAdminKey).(bool)
+	user.AccessExpiresAt, _ = r.Context().Value(accessExpiryKey).(*time.Time)
 
 	err := h.scoped.QueryRow(
 		r.Context(),
@@ -566,15 +574,18 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 
 		var active bool
 		var workspaceID string
+		var courseAdmin bool
+		var accessExpiry *time.Time
 
 		err = h.db.QueryRow(
 			r.Context(),
-			`SELECT is_active, workspace_id FROM login_accounts WHERE user_id::text = $1`,
+			`SELECT is_active AND NOT access_disabled AND (access_expires_at IS NULL OR access_expires_at > clock_timestamp()),
+			workspace_id, is_course_admin, access_expires_at FROM login_accounts WHERE user_id::text = $1`,
 			userID,
-		).Scan(&active, &workspaceID)
+		).Scan(&active, &workspaceID, &courseAdmin, &accessExpiry)
 
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !active) {
-			writeError(w, http.StatusUnauthorized, "account is inactive or no longer exists")
+			writeError(w, http.StatusUnauthorized, "account is inactive, expired, or no longer exists")
 			return
 		}
 
@@ -584,6 +595,8 @@ func (h *Handler) RequireAuth(next http.HandlerFunc) http.HandlerFunc {
 		}
 
 		ctx := context.WithValue(database.WithWorkspace(r.Context(), workspaceID), userIDKey, userID)
+		ctx = context.WithValue(ctx, courseAdminKey, courseAdmin)
+		ctx = context.WithValue(ctx, accessExpiryKey, accessExpiry)
 
 		next(w, r.WithContext(ctx))
 	}

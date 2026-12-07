@@ -16,8 +16,9 @@ Related files: [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) (generated
 
 ## Private training workspaces
 
-Migration `014_private_workspaces.sql` adds one private practice per public
-signup. Registration atomically creates the login identity, workspace, owner,
+Migration `014_private_workspaces.sql` adds one private practice per signup.
+Migration 016 restricts signup to administrator-issued invitations (see below).
+Registration atomically creates the login identity, workspace, owner,
 all seven roles, default billing settings and an empty practice billing profile.
 With `SEED_SAMPLE_DATA_ON_SIGNUP=true`, registration also creates 15 fictional
 patients, 5 payers and 15 linked primary insurance policies in the same transaction.
@@ -38,7 +39,8 @@ Every business table, including employees, junction rows, financial history and
 stored PDFs, carries `workspace_id`. Existing records and legacy login accounts
 remain together in the original practice; migration does not attempt to guess
 which historical record belonged to which person. Existing staff retain their
-roles. Every new signup starts a separate practice with full module access.
+roles. Every new signup starts a separate practice with training-module access;
+Users management additionally requires the separate course-admin permission.
 
 Practice handlers use `database.Store`, not the privileged connection pool.
 Each operation/transaction runs with `SET LOCAL ROLE ehr_workspace_app` and a
@@ -59,8 +61,47 @@ Employee emails/usernames and patient account numbers are unique within a practi
 login emails/usernames remain globally unique. Credential edits/deactivation for
 actual login accounts synchronize atomically through a database trigger. The
 practice data role cannot read password hashes or the credential directory.
-The personal owner must retain all seven roles so they cannot lock themselves
-out of modules while practising employee role assignment.
+The personal owner must retain all seven practice roles. The Users module,
+employee profiles and role-management APIs separately require the course-admin
+permission; possessing a practice-administrator role does not unlock them.
+Students read their own roles through `/api/auth/me/roles`, and clinician
+selectors retain their scoped read endpoint. The Users frontend layout guards
+the whole subtree, including direct add/edit URLs, and the student dashboard
+hides its Users link.
+
+### Course invitations and expiry
+
+`016_course_invitations.sql` adds an invitation directory and three private
+login-account fields: `is_course_admin`, `access_expires_at`, `access_disabled`.
+The course-admin flag is granted only by the `course-admin` operator command;
+workspace roles cannot confer it. Platform handlers require this separate
+permission before using the privileged connection. They expose enrolment data,
+never another workspace's clinical or financial records. The invitation table
+has RLS enabled with no grants or policies for `ehr_workspace_app`.
+
+The admin saves an email and a duration (1 to 3650 days) at `/course`, then
+copies the generated link into a manual email. Links use random 256-bit tokens
+in the URL fragment; only SHA-256 hashes are stored. Tokens are submitted in
+JSON request bodies, not access-log query strings. There is no automatic email
+sender. Matching the token and saved email authorizes signup; there is no
+separate email-ownership verification. Links expire after seven days and can
+be revoked, replaced or regenerated. Only creation/regeneration returns a raw
+link; listings never expose token hashes or recover existing links.
+
+Signup locks the matching unused invitation, provisions the workspace (including
+optional samples), sets course expiry from the database clock plus the saved
+duration, and consumes the invitation in one transaction. Failed signup leaves
+the invitation usable. Concurrent redemption cannot create multiple accounts.
+Concurrent replacements for one email serialize using an advisory lock.
+
+Login and authorization check `is_active`, `access_disabled`, and the course
+expiry against the database clock on every request. Existing JWTs stop working
+at expiry; no cron or background worker changes the account flag. The admin may
+extend expiry or toggle course access without deleting the workspace. Course
+admins are excluded from student mutations to avoid disabling themselves.
+Existing accounts retain unlimited access until the admin assigns a duration.
+The frontend displays a course-admin link only for platform administrators and
+returns rejected sessions to login. See the [deployment and operator steps](../README.md#course-invitations-and-account-expiry).
 
 Apply the migration using `npm run migration:run` with the API stopped, then
 restart the API. The migration runner records applied filenames and adopts
@@ -327,11 +368,12 @@ See [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) for every route.
 
 | Role | Can |
 |---|---|
-| `practice_administrator` | create users, **assign roles**, edit any user, service codes, billing configuration |
+| `practice_administrator` | service codes and billing configuration; Users management still requires course-admin permission |
 | `practice_biller` | all billing writes: payers, policies, authorizations, rates, charges, claims, payments, statements, adjustments |
 | `clinician`, `practice_scheduler` | create / edit patients; clinicians also diagnoses |
 | `clinical_administrator` | service codes, diagnoses |
-| any role | read access (staff-level) |
+| any practice role | read access to training data; Users management remains restricted |
+| course administrator (separate account permission) | Users and role management, invitations and student course access |
 
 - **Authentication**: HS256 JWT (24 h), bcrypt; tokens are checked for method,
   expiry and that the account still exists and is active; failed sign-ins are
@@ -416,6 +458,8 @@ add a new one.
 | 013 seeded administrator | original-practice administrator |
 | 014 private workspaces | workspace ownership, login identities, row security, scoped relationships and settings |
 | 015 sample data | internal sample flags and per-workspace seed completion metadata |
+| 016 course invitations | invitation-only registration, platform course admins and student access expiry |
+| 017 student deletion | preserve consumed invitation history after removing a student login |
 
 ```
 cd backend

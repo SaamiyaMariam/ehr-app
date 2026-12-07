@@ -45,6 +45,7 @@ func (r *Router) Markdown() string {
 	fmt.Fprintf(&b, "| `authenticated` | active account holding at least one role in its workspace; new workspace owners receive all roles | %d |\n", counts[AccessAuth])
 	fmt.Fprintf(&b, "| `roles` | one of the listed roles | %d |\n", counts[AccessRoles])
 	fmt.Fprintf(&b, "| `self_or_roles` | the user themself, otherwise one of the listed roles | %d |\n", counts[AccessSelfOrRoles])
+	fmt.Fprintf(&b, "| `course_admin` | active account with the separate operator-granted course administrator permission | %d |\n", counts[AccessCourseAdmin])
 	fmt.Fprintln(&b)
 	fmt.Fprintln(&b, "| Route | Access | Roles |")
 	fmt.Fprintln(&b, "|---|---|---|")

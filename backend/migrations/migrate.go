@@ -22,7 +22,7 @@ var transactionLine = regexp.MustCompile(`(?m)^(BEGIN|COMMIT);[\t ]*\r?$`)
 
 // Run applies tracked migrations to an explicitly isolated application schema.
 // It intentionally does not adopt untracked existing installations or seed the
-// development administrator account. Register the first owner through signup.
+// development administrator account. Bootstrap the first owner with course-admin.
 func Run(ctx context.Context, url, schema string) error {
 	if url == "" {
 		return fmt.Errorf("DATABASE_URL is required")

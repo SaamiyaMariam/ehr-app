@@ -2,7 +2,6 @@
 
 import { PendingLabel } from "@/components/loading";
 
-import Link from "next/link";
 import { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { setToken } from "@/lib/auth";
@@ -73,10 +72,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{" "}
-          <Link href="/signup" className="ui-text-link">
-            Sign up
-          </Link>
+          New student? Use the personal signup link sent by your course administrator.
         </p>
       </div>
     </main>

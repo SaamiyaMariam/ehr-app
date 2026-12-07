@@ -22,6 +22,7 @@ func signupWithSamples(t *testing.T) (client, response) {
 	body, err := json.Marshal(map[string]string{
 		"first_name": "Sample", "last_name": "Owner", "username": name,
 		"email": name + "@example.test", "password": "correct-horse-battery",
+		"invitation_token": invitationFor(t, name+"@example.test", 30),
 	})
 	if err != nil {
 		t.Fatal(err)

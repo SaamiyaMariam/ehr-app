@@ -39,6 +39,8 @@ const (
 	// AccessSelfOrRoles lets users act on their own record, otherwise needs
 	// one of the listed roles.
 	AccessSelfOrRoles = "self_or_roles"
+	// AccessCourseAdmin is an operator-provisioned platform permission.
+	AccessCourseAdmin = "course_admin"
 )
 
 // RouteInfo documents how one route is protected.
@@ -64,6 +66,11 @@ func (r *Router) public(pattern string, h http.HandlerFunc) {
 func (r *Router) session(pattern string, h http.HandlerFunc) {
 	r.Routes = append(r.Routes, RouteInfo{Pattern: pattern, Access: AccessSession})
 	r.mux.HandleFunc(pattern, r.auth.RequireAuth(h))
+}
+
+func (r *Router) courseAdmin(pattern string, h http.HandlerFunc) {
+	r.Routes = append(r.Routes, RouteInfo{Pattern: pattern, Access: AccessCourseAdmin})
+	r.mux.HandleFunc(pattern, r.auth.RequireCourseAdmin(h))
 }
 
 // authed requires an authenticated staff member (any role).
@@ -109,9 +116,6 @@ func harden(next http.Handler) http.Handler {
 // Role groups used across routes.
 var (
 	billerRoles = []string{"practice_biller"}
-
-	// Only administrators manage accounts and role assignments.
-	adminRoles = []string{"practice_administrator"}
 
 	// Patient demographics are maintained by clinical and scheduling staff.
 	patientWriteRoles = []string{"clinician", "practice_scheduler"}
@@ -167,8 +171,22 @@ func New(db *pgxpool.Pool, jwtSecret string) (http.Handler, *Router) {
 
 	// Auth
 	rt.public("POST /api/auth/signup", rt.auth.Signup)
+	rt.public("POST /api/auth/invitations/resolve", rt.auth.ResolveInvitation)
 	rt.public("POST /api/auth/login", rt.auth.Login)
 	rt.session("GET /api/auth/me", rt.auth.Me)
+	rt.session("GET /api/auth/me/roles", func(w http.ResponseWriter, r *http.Request) {
+		r.SetPathValue("id", auth.UserIDFromContext(r.Context()))
+		roleHandler.GetUserRoles(w, r)
+	})
+
+	// Training enrolment is separate from each student's practice sandbox.
+	rt.courseAdmin("GET /api/course/invitations", rt.auth.ListInvitations)
+	rt.courseAdmin("POST /api/course/invitations", rt.auth.CreateInvitation)
+	rt.courseAdmin("POST /api/course/invitations/{id}/regenerate", rt.auth.RegenerateInvitation)
+	rt.courseAdmin("POST /api/course/invitations/{id}/revoke", rt.auth.RevokeInvitation)
+	rt.courseAdmin("GET /api/course/students", rt.auth.ListStudents)
+	rt.courseAdmin("PATCH /api/course/students/{id}", rt.auth.UpdateStudent)
+	rt.courseAdmin("DELETE /api/course/students/{id}", rt.auth.DeleteStudent)
 
 	// Patients
 	rt.authed("GET /api/patients", patientHandler.List)
@@ -177,15 +195,15 @@ func New(db *pgxpool.Pool, jwtSecret string) (http.Handler, *Router) {
 	rt.roles("PUT /api/patients/{id}", patientHandler.Update, patientWriteRoles...)
 
 	// Users / Employees
-	rt.authed("GET /api/users", userHandler.List)
-	rt.roles("POST /api/users", userHandler.Create, adminRoles...)
-	rt.selfOrRoles("GET /api/users/{id}", userHandler.Get, adminRoles...)
-	rt.selfOrRoles("PUT /api/users/{id}", userHandler.Update, adminRoles...)
+	rt.courseAdmin("GET /api/users", userHandler.List)
+	rt.courseAdmin("POST /api/users", userHandler.Create)
+	rt.courseAdmin("GET /api/users/{id}", userHandler.Get)
+	rt.courseAdmin("PUT /api/users/{id}", userHandler.Update)
 
 	// Roles
-	rt.authed("GET /api/roles", roleHandler.List)
-	rt.selfOrRoles("GET /api/users/{id}/roles", roleHandler.GetUserRoles, adminRoles...)
-	rt.roles("PUT /api/users/{id}/roles", roleHandler.UpdateUserRoles, adminRoles...)
+	rt.courseAdmin("GET /api/roles", roleHandler.List)
+	rt.courseAdmin("GET /api/users/{id}/roles", roleHandler.GetUserRoles)
+	rt.courseAdmin("PUT /api/users/{id}/roles", roleHandler.UpdateUserRoles)
 
 	// Payers
 	rt.authed("GET /api/payers", payerHandler.List)

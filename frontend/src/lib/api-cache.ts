@@ -31,7 +31,7 @@ function ttl(path: string) {
   if (/^\/api\/(service-codes|payers|clinicians)(\/[^/?]+)?$/.test(path)) return 30_000;
   if (/^\/api\/(patients|users)(\/[^/?]+)?$/.test(path)
     || /^\/api\/users\/[^/?]+\/roles$/.test(path)
-    || path === "/api/auth/me") return 15_000;
+    || path === "/api/auth/me" || path === "/api/auth/me/roles") return 15_000;
   return 0;
 }
 

@@ -56,9 +56,29 @@ export async function must(promise, ...okStatuses) {
 // Users
 // ---------------------------------------------------------------------
 
+let courseAdminPromise;
+export function getCourseAdmin() {
+  courseAdminPromise ??= (async () => {
+    if (process.env.E2E_COURSE_ADMIN_TOKEN) return process.env.E2E_COURSE_ADMIN_TOKEN;
+    if (!process.env.E2E_COURSE_ADMIN_EMAIL || !process.env.E2E_COURSE_ADMIN_PASSWORD) {
+      throw new Error("Invitation-only signup requires E2E_COURSE_ADMIN_TOKEN or E2E_COURSE_ADMIN_EMAIL and E2E_COURSE_ADMIN_PASSWORD for an operator-provisioned test course administrator.");
+    }
+    const login = await must(api("POST", "/api/auth/login", null, {
+      email: process.env.E2E_COURSE_ADMIN_EMAIL, password: process.env.E2E_COURSE_ADMIN_PASSWORD,
+    }));
+    return login.token;
+  })();
+  return courseAdminPromise;
+}
+
+export async function inviteEmail(email, accessDays = 30) {
+  return must(api("POST", "/api/course/invitations", await getCourseAdmin(), { email, access_days: accessDays }));
+}
+
 export async function signup(label) {
   const name = uid(label.toLowerCase().replace(/[^a-z0-9]/g, ""));
   const email = `${name}@example.test`;
+  const invitation = await inviteEmail(email);
 
   const json = await must(
     api("POST", "/api/auth/signup", null, {
@@ -67,18 +87,24 @@ export async function signup(label) {
       username: name,
       email,
       password: PASSWORD,
+      invitation_token: new URLSearchParams(invitation.signup_path.split("#")[1]).get("invite"),
     }),
   );
 
   return { token: json.token, id: json.user.id, email, name: `E2E ${label}` };
 }
 
-// Each signup owns a private, full-access practice. No operator bootstrap is
-// needed, and an administrator cannot assign roles in another practice.
+// Each invited signup owns a private, full-access practice. Course permission
+// is provisioned separately and cannot be assigned through practice roles.
 let adminPromise;
 
 export function getAdmin() {
-  adminPromise ??= signup("E2E Admin");
+  adminPromise ??= (async () => {
+    const token = await getCourseAdmin();
+    const me = await must(api("GET", "/api/auth/me", token));
+    return { token, id: me.id, email: me.email, name: `${me.first_name} ${me.last_name}`,
+      courseAdmin: true, password: process.env.E2E_COURSE_ADMIN_PASSWORD };
+  })();
 
   return adminPromise;
 }
@@ -241,8 +267,13 @@ export async function launch() {
 
 export async function login(page, user) {
   await page.goto(`${BASE}/login`);
+  if (user.courseAdmin && !user.password) {
+    await page.evaluate(token => localStorage.setItem("ehr_auth_token", token), user.token);
+    await page.goto(`${BASE}/dashboard`);
+    return;
+  }
   await page.fill('input[name="email"]', user.email);
-  await page.fill('input[name="password"]', PASSWORD);
+  await page.fill('input[name="password"]', user.password || PASSWORD);
   await page.click('button[type="submit"]');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
 }

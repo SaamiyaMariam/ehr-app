@@ -1,7 +1,7 @@
 // Delayed requests verify that loading feedback appears and clears correctly.
 // Every write uses fictional records in a newly registered private workspace.
 import {
-  BASE, PASSWORD, api, assert, createServiceCode, launch, must, recorder, signup, today,
+  BASE, PASSWORD, api, assert, createServiceCode, getAdmin, launch, must, recorder, signup, today,
 } from "./lib.mjs";
 
 const r = recorder("Loading states");
@@ -132,8 +132,10 @@ try {
     pending.resume();
     await page.getByRole("link", { name: /^Edit patient/ }).waitFor();
     await pending.remove();
-    const detail = await pause(`/api/users/${user.id}`);
-    await page.goto(`${BASE}/users/${user.id}`);
+    const admin = await getAdmin();
+    await page.evaluate(token => localStorage.setItem("ehr_auth_token", token), admin.token);
+    const detail = await pause(`/api/users/${admin.id}`);
+    await page.goto(`${BASE}/users/${admin.id}`);
     await page.getByRole("status").filter({ hasText: "Loading user" }).waitFor();
     await page.screenshot({ path: "artifacts/loading-ring-mobile.png", fullPage: true });
     detail.resume();

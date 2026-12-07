@@ -18,9 +18,8 @@ import (
 
 const nilUUID = "00000000-0000-4000-8000-000000000000"
 
-// adminUser signs up a user and grants practice_administrator in SQL (the
-// operator bootstrap does the same through cmd/bootstrap-admin).
-func adminUser(t testing.TB) client { return newUser(t, "practice_administrator") }
+// User management requires the separate course-administrator permission.
+func adminUser(t testing.TB) client { return courseAdminUser(t) }
 
 func fillPath(pattern string) (method, path string) {
 	method, path, _ = strings.Cut(pattern, " ")
@@ -72,6 +71,19 @@ func TestRouteSecurityMatrix(t *testing.T) {
 				t.Errorf("%s with a role-less session: %d", rt.Pattern, got)
 			}
 
+		case server.AccessCourseAdmin:
+			if got := status(t, client{}, method, path); got != http.StatusUnauthorized {
+				t.Errorf("%s anonymous: %d", rt.Pattern, got)
+			}
+			for _, outsider := range []client{noRole, intern, newUser(t, "practice_administrator")} {
+				if got := status(t, outsider, method, path); got != http.StatusForbidden {
+					t.Errorf("%s without course permission: %d", rt.Pattern, got)
+				}
+			}
+			allowed := courseAdminUser(t)
+			if got := status(t, allowed, method, path); got == http.StatusUnauthorized || got == http.StatusForbidden || got >= 500 {
+				t.Errorf("%s course admin: %d", rt.Pattern, got)
+			}
 		case server.AccessAuth:
 			if got := status(t, client{}, method, path); got != http.StatusUnauthorized {
 				t.Errorf("%s anonymous: %d, want 401", rt.Pattern, got)
@@ -133,9 +145,10 @@ func TestEveryMutationNamesItsRoles(t *testing.T) {
 	needDB(t)
 
 	allowedWithoutRoles := map[string]bool{
-		"POST /api/billing/rate-preview": true, // calculates a price; stores nothing
-		"POST /api/auth/signup":          true,
-		"POST /api/auth/login":           true,
+		"POST /api/billing/rate-preview":     true, // calculates a price; stores nothing
+		"POST /api/auth/signup":              true,
+		"POST /api/auth/login":               true,
+		"POST /api/auth/invitations/resolve": true, // read-only token resolution
 	}
 
 	for _, rt := range router.Routes {
@@ -143,7 +156,7 @@ func TestEveryMutationNamesItsRoles(t *testing.T) {
 			continue
 		}
 
-		if rt.Access == server.AccessRoles || rt.Access == server.AccessSelfOrRoles {
+		if rt.Access == server.AccessRoles || rt.Access == server.AccessSelfOrRoles || rt.Access == server.AccessCourseAdmin {
 			continue
 		}
 
@@ -243,22 +256,23 @@ func TestUserAccountRules(t *testing.T) {
 	}
 	admin.post(t, "/api/users", create).mustStatus(t, http.StatusCreated)
 
-	// You can edit yourself but not a colleague.
-	me.put(t, "/api/users/"+me.userID, profile(unique("me")+"@example.test")).mustStatus(t, http.StatusOK)
+	// Non-administrators cannot access Users, including their own profile.
+	me.put(t, "/api/users/"+me.userID, profile(unique("me")+"@example.test")).mustStatus(t, http.StatusForbidden)
 	if res := me.put(t, "/api/users/"+other.userID, profile(unique("x")+"@example.test")); res.Status != http.StatusForbidden {
 		t.Fatalf("editing someone else: %d", res.Status)
 	}
 	admin.put(t, "/api/users/"+other.userID, profile(unique("y")+"@example.test")).mustStatus(t, http.StatusOK)
 
-	// Personal records are readable by their owner and administrators only.
-	me.get(t, "/api/users/"+me.userID).mustStatus(t, http.StatusOK)
+	// Only the course administrator can read Users records.
+	me.get(t, "/api/users/"+me.userID).mustStatus(t, http.StatusForbidden)
 	if res := me.get(t, "/api/users/"+other.userID); res.Status != http.StatusForbidden {
 		t.Fatalf("reading a colleague's record: %d", res.Status)
 	}
 	admin.get(t, "/api/users/"+other.userID).mustStatus(t, http.StatusOK)
 
-	// Staff can still pick colleagues in selectors.
-	me.get(t, "/api/users").mustStatus(t, http.StatusOK)
+	// Clinician selectors and the caller's own permissions still work.
+	me.get(t, "/api/users").mustStatus(t, http.StatusForbidden)
+	me.get(t, "/api/auth/me/roles").mustStatus(t, http.StatusOK)
 	me.get(t, "/api/clinicians").mustStatus(t, http.StatusOK)
 
 	// Patients are maintained only by clinical and scheduling staff.
@@ -336,6 +350,7 @@ func TestLoginThrottleAndMessages(t *testing.T) {
 	name := unique("throttle")
 	(client{}).post(t, "/api/auth/signup", map[string]string{
 		"first_name": "T", "last_name": "User", "username": name, "email": name + "@example.test", "password": "correct-horse-battery",
+		"invitation_token": invitationFor(t, name+"@example.test", 30),
 	}).mustStatus(t, http.StatusCreated)
 
 	wrong := map[string]string{"email": name + "@example.test", "password": "wrong-password"}
@@ -360,6 +375,7 @@ func TestLoginThrottleAndMessages(t *testing.T) {
 	other := unique("fine")
 	(client{}).post(t, "/api/auth/signup", map[string]string{
 		"first_name": "F", "last_name": "User", "username": other, "email": other + "@example.test", "password": "correct-horse-battery",
+		"invitation_token": invitationFor(t, other+"@example.test", 30),
 	}).mustStatus(t, http.StatusCreated)
 	(client{}).post(t, "/api/auth/login", map[string]string{"email": other + "@example.test", "password": "correct-horse-battery"}).mustStatus(t, http.StatusOK)
 

@@ -7,8 +7,10 @@ Electronic Health Record and billing application built with:
 - **Database:** PostgreSQL
 - **Local DB:** Docker
 
-New email/password registrations receive a private practice with access
-to every module. Practices start empty unless sample-data seeding is enabled
+Registration is invitation-only: course administrators save a student's email
+and generate a personal link to send manually. Invited registrations receive a private practice with access
+to the training modules. Users management is reserved for the course administrator.
+Practices start empty unless sample-data seeding is enabled
 (see below). Users can edit sample records and create their own training data.
 Employee records created inside a practice do not
 create additional login accounts. Existing records remain in the original
@@ -45,19 +47,83 @@ Supabase PostgreSQL (the app continues using its own email/password login).
    Untracked populated schemas are rejected; this runner targets fresh cloud
    installs and already tracked upgrades. Back up before upgrading existing data.
    The known development-admin seed (013) is recorded but **not executed** by
-   this runner. Create your owner through signup; local development seeds remain
+   this runner. Bootstrap the course administrator as described below; local development seeds remain
    unchanged. You can also run `/app/migrate` as a one-off migration command with
    the same environment. Do not run the local PowerShell seed runner on cloud DBs.
 5. Check `https://YOUR-SERVICE.onrender.com/health`. In Hostinger's frontend build
    environment set `API_BASE_URL=https://YOUR-SERVICE.onrender.com` (no `/api` suffix)
    and redeploy. This is a server-only build variable; the Next.js rewrite keeps
    browser requests on the frontend domain. Database/JWT secrets belong only in Render.
-6. Sign up on the live site and test patient creation, logout/login and a second
-   account's separate workspace. Existing local accounts/data are not uploaded.
+6. Sign in as the course administrator, create an invitation on the live site,
+   and test student signup, patient creation and logout/login. Existing local
+   accounts/data are not uploaded.
 
 Local image build from repository root: `docker build -t ehr-api ./backend`.
 Supabase connection permissions and Render/Hostinger connectivity must still be
 verified with the real cloud deployment. Free hosting limits are provider-specific.
+
+## Course invitations and account expiry
+
+Apply migration `016_course_invitations.sql` and deploy **both** the backend
+and frontend. Public signup is closed: every registration requires a unique,
+unused invitation token and its exact saved email (case-insensitive). There is
+no automatic email delivery or email-provider setup. The administrator sends
+the generated signup link to the student manually.
+
+Course administration is separate from practice roles. Students retain every
+practice role for training, but the **Users** module and user/role management
+APIs are restricted to course administrators. Students cannot open Users URLs,
+create/edit employees, assign roles, invite students, list other students or
+extend their own course access. Their dashboard has no Users link. Grant the client course-admin permission once
+using the operator command, with the intended database environment loaded:
+
+```powershell
+# From backend/, for an existing login:
+go run ./cmd/course-admin --email "CLIENT-LOGIN-EMAIL"
+```
+
+The Docker image includes `/app/course-admin` for the same operation in the
+backend container. On a fresh installation without any login accounts, set
+`COURSE_ADMIN_PASSWORD` privately (8 to 72 bytes), then bootstrap the first admin:
+
+```powershell
+go run ./cmd/course-admin --email "CLIENT-LOGIN-EMAIL" --create --username course-admin
+```
+
+Remove the bootstrap password variable afterwards. The command supports
+`DATABASE_SCHEMA`, including `ehr` on Supabase. Migration commands and this
+operator command use the terminal's environment: **running on your PC can still
+target production**. The local `npm run migration:run` always migrates Docker;
+for a tracked cloud schema use `go run ./cmd/migrate` with its connection loaded.
+
+The client signs in on the **deployed frontend**, opens **Course Administration**
+from the dashboard, enters a student email, and selects 7 days, 30 days or a
+custom number of days. **Create signup link** saves the email and displays a
+link to copy into a manual email. Links are valid for 7 days; course duration
+starts when the account is created. The signup page locks the email to the
+invitation. The server also verifies the match, so editing browser requests
+cannot bypass it. Link possession plus the saved address authorizes signup;
+there is no additional mailbox-verification step.
+
+Links are shown only when created or regenerated. **Generate new link** replaces
+the previous link; **Revoke** immediately prevents redemption. Inviting the same
+pending email again replaces its previous pending invitation. Used links cannot
+create another account. Existing students are renewed through **Students**,
+where the admin can set a precise expiry, grant 7/30 days from now, or disable
+access immediately. Disabling and expiry preserve the student's practice data.
+
+Expiry is checked by the backend on login and **every authenticated request**,
+including existing JWT sessions. No scheduled job is required. The UI checks
+access at the course deadline and redirects rejected sessions to login. Dates
+are stored as UTC instants and shown/edited in the admin browser's timezone.
+Existing logins keep their previous access until the client sets an expiry or
+disables them in Students; migration 016 does not guess their course durations.
+
+Migration 017 adds **Delete student**: the admin can remove a student's login
+and then create a fresh invitation for the same email. Existing sessions stop
+working immediately. The old private workspace and its training history remain
+preserved; re-registration creates a new workspace. Consumed invitations stay
+consumed and outstanding invitations for the deleted registration are revoked.
 
 ## Sample patients and payers (local or production)
 

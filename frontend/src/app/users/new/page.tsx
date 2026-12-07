@@ -88,7 +88,7 @@ export default function NewUserPage() {
 
         <p className="mt-1 text-sm text-slate-500">
           Add an employee to your practice and assign roles. Training employee records
-          stay in this workspace; separate login accounts are created through Sign up.
+          stay in this workspace; student login accounts are created through course invitations.
         </p>
 
         <div className="mt-6 space-y-6">

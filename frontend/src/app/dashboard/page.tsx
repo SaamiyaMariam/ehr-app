@@ -26,6 +26,8 @@ type User = {
   username: string;
   email: string;
   workspace_name: string;
+  is_course_admin?: boolean;
+  access_expires_at?: string | null;
 };
 
 export default function DashboardPage() {
@@ -55,7 +57,7 @@ export default function DashboardPage() {
 
       // New workspace owners have every role; legacy staff retain their
       // assigned permissions within the original practice.
-      const rolesResponse = await apiFetch(`/api/users/${me.id}/roles`);
+      const rolesResponse = await apiFetch("/api/auth/me/roles");
 
       if (rolesResponse.ok) {
         setRoleCount((await rolesResponse.json()).length);
@@ -95,6 +97,14 @@ export default function DashboardPage() {
           </p>
         </div>
 
+        {user.is_course_admin && (
+          <Link href="/course" className="ui-card ui-card-link mt-6 block p-5">
+            <h2 className="text-lg font-semibold text-slate-900">Course Administration</h2>
+            <p className="mt-1 text-sm text-slate-600">Invite students, copy signup links and manage course access.</p>
+          </Link>
+        )}
+        {user.access_expires_at && <p className="mt-4 text-sm text-slate-600">Course access ends {new Date(user.access_expires_at).toLocaleString()}.</p>}
+
         {roleCount === 0 && (
           <div role="status" className="mt-6 rounded-lg bg-amber-50 p-4 text-sm text-amber-900" data-testid="no-role-notice">
             Your account has no role yet, so practice data is hidden. Ask a practice
@@ -103,7 +113,7 @@ export default function DashboardPage() {
         )}
 
         <div className={`mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 ${roleCount === 0 ? "hidden" : ""}`}>
-          {modules.map((module) => (
+          {modules.filter(module => module.href !== "/users" || user.is_course_admin).map((module) => (
             <Link key={module.href} href={module.href} className="ui-card ui-card-link module-card">
               <span className="module-icon mb-7"><Icon name={module.icon} width="23" height="23" /></span>
               <h2 className="text-lg font-semibold text-slate-900">{module.title}</h2>

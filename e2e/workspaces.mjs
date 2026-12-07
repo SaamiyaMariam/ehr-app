@@ -1,6 +1,6 @@
 // Two independent real-browser signups. Uses fictional E2E records only.
 import {
-  BASE, PASSWORD, api, assert, expectText, launch, login, logout, must, recorder, uid,
+  BASE, PASSWORD, api, assert, expectText, inviteEmail, launch, login, logout, must, recorder, uid,
 } from "./lib.mjs";
 
 const r = recorder("Private workspaces");
@@ -11,11 +11,12 @@ async function register(label) {
   const username = uid("workspace");
   const user = { email: `${username}@example.test`, username };
   await logout(page);
-  await page.goto(`${BASE}/signup`);
+  const invitation = await inviteEmail(user.email);
+  await page.goto(`${BASE}${invitation.signup_path}`);
   await page.fill('[name="first_name"]', "E2E");
   await page.fill('[name="last_name"]', label);
   await page.fill('[name="username"]', username);
-  await page.fill('[name="email"]', user.email);
+  assert(await page.inputValue('[name="email"]') === user.email, "invited email must be locked to the link");
   await page.fill('[name="password"]', PASSWORD);
   await page.getByRole("button", { name: "Sign up", exact: true }).click();
   await page.waitForURL(/\/dashboard$/);
@@ -23,18 +24,19 @@ async function register(label) {
   const me = await must(api("GET", "/api/auth/me", user.token));
   user.id = me.id;
   user.workspaceId = me.workspace_id;
-  await expectText(page, "E2E's workspace");
+  await expectText(page, "E2E's practice");
   users.push(user);
   return user;
 }
 
 try {
-  await r.step("First signup opens the existing dashboard with all six modules", async () => {
+  await r.step("Student dashboard hides Users and retains training modules", async () => {
     const a = await register("Workspace A");
-    for (const label of ["Billing", "Patients", "Users", "Payers", "Service Codes", "Billing Settings"]) {
+    for (const label of ["Billing", "Patients", "Payers", "Service Codes", "Billing Settings"]) {
       assert(await page.getByRole("link", { name: label, exact: false }).count() > 0, `${label} missing`);
     }
-    const roles = await must(api("GET", `/api/users/${a.id}/roles`, a.token));
+    assert(await page.getByRole("link", { name: /^Users/ }).count() === 0, "Users must be hidden from students");
+    const roles = await must(api("GET", "/api/auth/me/roles", a.token));
     assert(roles.length === 7, "owner must receive every role");
     const records = await must(api("GET", "/api/patients", a.token));
     assert(records.length === 0, "new workspace starts with no patients");

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-async function waitForServer(signal: AbortSignal) {
+export async function waitForServer(signal: AbortSignal) {
   while (!signal.aborted) {
     try {
       const response = await fetch("/api/server-status", {

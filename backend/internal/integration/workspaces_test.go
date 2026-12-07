@@ -20,6 +20,7 @@ func signupWorkspace(t testing.TB) (client, response) {
 	res := (client{}).post(t, "/api/auth/signup", map[string]any{
 		"first_name": "Learner", "last_name": name, "username": name,
 		"email": name + "@example.test", "password": "correct-horse-battery",
+		"invitation_token": invitationFor(t, name+"@example.test", 30),
 	}).mustStatus(t, http.StatusCreated)
 	return client{token: res.Str("token"), userID: res.Str("user.id")}, res
 }
@@ -47,7 +48,7 @@ func TestWorkspaceSignupProvisionsEmptyPracticeWithEveryRole(t *testing.T) {
 	if me.Str("workspace_id") != workspaceID || me.Str("workspace_name") == "" {
 		t.Fatalf("session lost workspace: %s", me.Raw)
 	}
-	if roles := a.get(t, "/api/users/"+a.userID+"/roles").mustStatus(t, http.StatusOK); roles.Len("") != 7 {
+	if roles := a.get(t, "/api/auth/me/roles").mustStatus(t, http.StatusOK); roles.Len("") != 7 {
 		t.Fatalf("owner does not have all seven roles: %s", roles.Raw)
 	}
 	for _, path := range []string{"/api/patients", "/api/payers", "/api/service-codes", "/api/clinicians"} {
@@ -60,10 +61,7 @@ func TestWorkspaceSignupProvisionsEmptyPracticeWithEveryRole(t *testing.T) {
 			t.Fatalf("new practice is not empty at %s: %s", path, res.Raw)
 		}
 	}
-	users := a.get(t, "/api/users").mustStatus(t, http.StatusOK)
-	if users.Len("") != 1 || users.Str("0.id") != a.userID {
-		t.Fatalf("unexpected initial users: %s", users.Raw)
-	}
+	a.get(t, "/api/users").mustStatus(t, http.StatusForbidden)
 	for _, path := range []string{"/api/billing/settings", "/api/billing/practice-profile", "/api/billing/dashboard"} {
 		a.get(t, path).mustStatus(t, http.StatusOK)
 	}
@@ -79,7 +77,7 @@ func TestWorkspaceSignupProvisionsEmptyPracticeWithEveryRole(t *testing.T) {
 	if got := b.get(t, "/api/billing/practice-profile").Str("practice_name"); got != "" {
 		t.Fatalf("profile leaked: %s", got)
 	}
-	a.put(t, "/api/users/"+a.userID+"/roles", map[string]any{"roles": []string{"practice_administrator"}}).mustStatus(t, http.StatusConflict)
+	a.put(t, "/api/users/"+a.userID+"/roles", map[string]any{"roles": []string{"practice_administrator"}}).mustStatus(t, http.StatusForbidden)
 	// A login returns the same practice and persisted changes.
 	login := (client{}).post(t, "/api/auth/login", map[string]string{
 		"email": strings.ToUpper(me.Str("email")), "password": "correct-horse-battery",
@@ -93,6 +91,8 @@ func TestWorkspaceSignupProvisionsEmptyPracticeWithEveryRole(t *testing.T) {
 func TestWorkspaceEmployeeRecordsAreLocalAndDoNotCreateLogins(t *testing.T) {
 	a, _ := signupWorkspace(t)
 	b, _ := signupWorkspace(t)
+	grantCourseAdmin(t, a)
+	grantCourseAdmin(t, b)
 	email := unique("fictional") + "@example.test"
 	body := map[string]any{"first_name": "Fictional", "last_name": "Clinician", "username": "training_clinician", "email": email, "password": "employee-password"}
 	first := a.post(t, "/api/users", body).mustStatus(t, http.StatusCreated).Str("id")
@@ -106,6 +106,7 @@ func TestWorkspaceEmployeeRecordsAreLocalAndDoNotCreateLogins(t *testing.T) {
 	name := unique("reallearner")
 	(client{}).post(t, "/api/auth/signup", map[string]any{
 		"first_name": "Real", "last_name": "Learner", "username": name, "email": email, "password": "correct-horse-battery",
+		"invitation_token": invitationFor(t, email, 30),
 	}).mustStatus(t, http.StatusCreated)
 }
 
@@ -266,6 +267,8 @@ func TestWorkspaceConcurrentRequestsAndSpoofedIDsCannotSwitchPractice(t *testing
 func TestWorkspaceOwnerProfileEditsKeepEmailLoginInSync(t *testing.T) {
 	a, signed := signupWorkspace(t)
 	b, other := signupWorkspace(t)
+	grantCourseAdmin(t, a)
+	grantCourseAdmin(t, b)
 	email := unique("changed") + "@example.test"
 	profile := map[string]any{"first_name": "Changed", "last_name": "Owner", "username": unique("changed"), "email": email}
 	a.put(t, "/api/users/"+a.userID, profile).mustStatus(t, http.StatusOK)
@@ -300,14 +303,15 @@ func TestWorkspaceConcurrentDuplicateSignupDoesNotLeaveOrphans(t *testing.T) {
 	}
 	name := unique("duplicate")
 	body := map[string]string{"first_name": "Duplicate", "last_name": "Owner", "username": name,
-		"email": name + "@example.test", "password": "correct-horse-battery"}
+		"email": name + "@example.test", "password": "correct-horse-battery", "invitation_token": invitationFor(t, name+"@example.test", 30)}
 	results := make(chan response, 2)
 	for i := 0; i < 2; i++ {
 		go func() { results <- (client{}).post(t, "/api/auth/signup", body) }()
 	}
 	first, second := <-results, <-results
-	if !((first.Status == http.StatusCreated && second.Status == http.StatusConflict) ||
-		(first.Status == http.StatusConflict && second.Status == http.StatusCreated)) {
+	rejected := func(code int) bool { return code == http.StatusConflict || code == http.StatusForbidden }
+	if !((first.Status == http.StatusCreated && rejected(second.Status)) ||
+		(rejected(first.Status) && second.Status == http.StatusCreated)) {
 		t.Fatalf("duplicate signup: %d %s / %d %s", first.Status, first.Raw, second.Status, second.Raw)
 	}
 	var after int

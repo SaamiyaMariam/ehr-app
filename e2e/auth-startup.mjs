@@ -13,13 +13,16 @@ const check = async (name, fn) => r.step(name, async () => {
   } finally { await page.close(); }
 });
 const fill = async (page, signup = false) => {
-  await page.goto(`${BASE}/${signup ? "signup" : "login"}`);
+  if (signup) {
+    await page.route("**/api/auth/invitations/resolve", route => route.fulfill({ json: { email: "startup@example.test", access_days: 7 } }));
+  }
+  await page.goto(`${BASE}/${signup ? "signup#invite=" + "x".repeat(43) : "login"}`);
   if (signup) {
     await page.getByLabel("First name").fill("Startup");
     await page.getByLabel("Last name").fill("Test");
     await page.getByLabel("Username").fill("startup-test");
   }
-  await page.getByLabel("Email", { exact: true }).fill("startup@example.test");
+  if (!signup) await page.getByLabel("Email", { exact: true }).fill("startup@example.test");
   await page.getByLabel("Password", { exact: true }).fill("Fictional-password-123");
 };
 
@@ -27,9 +30,11 @@ try {
   for (const signup of [false, true]) {
     await check(`${signup ? "Signup" : "Login"} waits with spinner and startup message, then submits once`, async (page) => {
       let ready = false, probes = 0, posts = 0;
+      let invitationReady = signup;
       await page.route("**/api/server-status", (route) => {
         probes++;
-        return route.fulfill({ status: ready ? 200 : 503, json: { ready } });
+        const available = ready || invitationReady;
+        return route.fulfill({ status: available ? 200 : 503, json: { ready: available } });
       });
       await page.route(`**/api/auth/${signup ? "signup" : "login"}`, async (route) => {
         posts++;
@@ -39,8 +44,9 @@ try {
         id: "test-user", first_name: "Startup", last_name: "Test", username: "startup-test",
         email: "startup@example.test", workspace_name: "Startup workspace",
       } }));
-      await page.route("**/api/users/test-user/roles", (route) => route.fulfill({ json: [{ key: "practice_administrator" }] }));
+      await page.route("**/api/auth/me/roles", (route) => route.fulfill({ json: [{ key: "practice_administrator" }] }));
       await fill(page, signup);
+      invitationReady = false;
       await page.getByRole("button", { name: signup ? "Sign up" : "Login", exact: true }).click();
       const button = page.getByRole("button", { name: signup ? "Creating account..." : "Signing in...", exact: true });
       await button.waitFor();
@@ -97,10 +103,10 @@ try {
     await fill(page);
     await page.getByRole("button", { name: "Login", exact: true }).click();
     await page.getByRole("button", { name: "Signing in...", exact: true }).waitFor();
-    await page.getByRole("link", { name: "Sign up", exact: true }).click();
+    await page.goto(`${BASE}/signup`);
     await page.waitForURL(/\/signup$/);
     assert(posts === 0, "credentials not submitted after navigation");
-    assert(await page.getByRole("button", { name: "Sign up", exact: true }).isEnabled(), "new form is usable");
+    await page.getByRole("alert").filter({ hasText: "Signup is by invitation only" }).waitFor();
   });
 } finally {
   await context.close();
