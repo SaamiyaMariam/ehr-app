@@ -7,9 +7,10 @@ Electronic Health Record and billing application built with:
 - **Database:** PostgreSQL
 - **Local DB:** Docker
 
-New email/password registrations receive an empty private practice with access
-to every module. Users create their own training patients, payers, insurance,
-services and billing records. Employee records created inside a practice do not
+New email/password registrations receive a private practice with access
+to every module. Practices start empty unless sample-data seeding is enabled
+(see below). Users can edit sample records and create their own training data.
+Employee records created inside a practice do not
 create additional login accounts. Existing records remain in the original
 practice. See [private workspace architecture](docs/BILLING_ARCHITECTURE.md#private-training-workspaces).
 
@@ -52,11 +53,57 @@ Supabase PostgreSQL (the app continues using its own email/password login).
    and redeploy. This is a server-only build variable; the Next.js rewrite keeps
    browser requests on the frontend domain. Database/JWT secrets belong only in Render.
 6. Sign up on the live site and test patient creation, logout/login and a second
-   account's empty workspace. Existing local accounts/data are not uploaded.
+   account's separate workspace. Existing local accounts/data are not uploaded.
 
 Local image build from repository root: `docker build -t ehr-api ./backend`.
 Supabase connection permissions and Render/Hostinger connectivity must still be
 verified with the real cloud deployment. Free hosting limits are provider-specific.
+
+## Sample patients and payers (local or production)
+
+Apply migration `015_sample_data.sql` before using this feature. Cloud startup
+applies it with `RUN_MIGRATIONS=true`; locally run `npm run migration:run` with
+the API stopped, then restart it.
+
+To give **new signups** their own editable samples, set this in the backend
+environment (Render environment variables in production) and restart/redeploy:
+
+```env
+SEED_SAMPLE_DATA_ON_SIGNUP=true
+```
+
+It defaults to false. Each new workspace receives **15 fictional patients,
+5 fictional payers and 15 linked primary insurance policies** as part of the
+signup transaction. Patients have `(Sample)` in their last names, payers have
+`Sample` in their names, and all three record types carry an internal `is_sample`
+flag. Emails use `example.test`; payer/member IDs are fictional and payers use
+external billing. Samples are ordinary editable records isolated to that
+workspace. No service codes, diagnoses, charges, claims or payments are created;
+configure those before practising billing. These records do not represent real
+coverage and should not be submitted as real claims.
+
+For an **existing account**, run the operator command once using that environment's
+`DATABASE_URL` and `DATABASE_SCHEMA`. From `backend/` after loading your environment:
+
+```powershell
+go run ./cmd/seed-samples --owner-email "owner@example.com"
+# Alternatively, select a workspace explicitly:
+go run ./cmd/seed-samples --workspace "WORKSPACE-UUID"
+```
+
+The deployed Docker image includes the same command for a backend shell or
+one-off job with the service's environment:
+
+```sh
+/app/seed-samples --owner-email 'owner@example.com'
+```
+
+Run it separately for each existing workspace you want to seed. It adds records
+alongside existing data and stores a `sample-v1` completion marker per workspace.
+Concurrent/repeated runs skip completed workspaces, preserving edits and
+deletions. A failure rolls back the records and completion marker together.
+Deployments and logins do not reseed existing workspaces. Turning the setting
+off affects future signups; it does not remove records already created.
 
 ## Navigation and startup performance
 

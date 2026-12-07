@@ -44,7 +44,7 @@ func TestFreshMigrationAndRerun(t *testing.T) {
 		}
 	}
 	var count int
-	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+schema+".schema_migrations").Scan(&count); err != nil || count != 14 {
+	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+schema+".schema_migrations").Scan(&count); err != nil || count != 15 {
 		t.Fatalf("migration count %d: %v", count, err)
 	}
 	if err := conn.QueryRow(ctx, "SELECT count(*) FROM "+schema+".login_accounts").Scan(&count); err != nil || count != 0 {

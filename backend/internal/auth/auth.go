@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -18,13 +19,15 @@ import (
 	"golang.org/x/crypto/bcrypt"
 
 	"ehr-backend/internal/database"
+	"ehr-backend/internal/sampledata"
 )
 
 type Handler struct {
-	db        *pgxpool.Pool
-	scoped    *database.Store
-	jwtSecret []byte
-	limiter   *loginLimiter
+	db          *pgxpool.Pool
+	scoped      *database.Store
+	jwtSecret   []byte
+	limiter     *loginLimiter
+	seedSamples bool
 }
 
 // loginLimiter slows password guessing: after maxLoginFailures failed
@@ -143,10 +146,11 @@ func UserIDFromContext(ctx context.Context) string {
 
 func NewHandler(db *pgxpool.Pool, jwtSecret string) *Handler {
 	return &Handler{
-		db:        db,
-		scoped:    database.NewStore(db),
-		jwtSecret: []byte(jwtSecret),
-		limiter:   newLoginLimiter(),
+		db:          db,
+		scoped:      database.NewStore(db),
+		jwtSecret:   []byte(jwtSecret),
+		limiter:     newLoginLimiter(),
+		seedSamples: os.Getenv("SEED_SAMPLE_DATA_ON_SIGNUP") == "true",
 	}
 }
 
@@ -347,6 +351,13 @@ func (h *Handler) Signup(w http.ResponseWriter, r *http.Request) {
 			writeError(w, http.StatusInternalServerError, "could not create account")
 		}
 		return
+	}
+
+	if h.seedSamples {
+		if _, err := sampledata.SeedTx(r.Context(), tx, user.WorkspaceID); err != nil {
+			writeError(w, http.StatusInternalServerError, "could not create sample workspace")
+			return
+		}
 	}
 
 	token, err := h.createToken(user.ID)

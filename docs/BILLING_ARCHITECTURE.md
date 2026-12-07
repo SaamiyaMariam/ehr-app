@@ -19,7 +19,18 @@ Related files: [`ROUTE_SECURITY_MATRIX.md`](ROUTE_SECURITY_MATRIX.md) (generated
 Migration `014_private_workspaces.sql` adds one private practice per public
 signup. Registration atomically creates the login identity, workspace, owner,
 all seven roles, default billing settings and an empty practice billing profile.
-It does not create sample patients, payers, services, charges or transactions.
+With `SEED_SAMPLE_DATA_ON_SIGNUP=true`, registration also creates 15 fictional
+patients, 5 payers and 15 linked primary insurance policies in the same transaction.
+The setting defaults to false (an empty practice). Samples use ordinary editable
+records with visible sample labels and an internal `is_sample` flag. Services,
+diagnoses, charges and transactions are not seeded. Migration 015 adds the flags
+and workspace completion metadata; it does not populate existing practices.
+The operator command `seed-samples --owner-email EMAIL` (or `--workspace UUID`)
+adds samples to one existing workspace. A workspace row lock and a `sample-v1`
+completion marker make concurrent/repeated runs skip without changing edits or
+recreating deleted samples. The command uses the provisioning connection with
+explicit workspace IDs and relationships only between freshly inserted records.
+See the [sample-data setup instructions](../README.md#sample-patients-and-payers-local-or-production).
 The dashboard and existing module forms remain the entry points. Records persist
 between logins. Resetting a workspace and inviting collaborators are not included.
 
@@ -384,8 +395,9 @@ Nothing here pretends to talk to an outside service.
 
 ## 15. Migrations
 
-Plain SQL files in `backend/migrations/`, applied once and in order with `psql`
-(no migration table). Never edit an applied file; add a new one.
+Plain SQL files in `backend/migrations/`, applied once and in order by the
+tracked local or cloud runner (`schema_migrations`). Never edit an applied file;
+add a new one.
 
 | File | Purpose |
 |---|---|
@@ -403,6 +415,7 @@ Plain SQL files in `backend/migrations/`, applied once and in order with `psql`
 | 012 patient statements | statements, charge aging view |
 | 013 seeded administrator | original-practice administrator |
 | 014 private workspaces | workspace ownership, login identities, row security, scoped relationships and settings |
+| 015 sample data | internal sample flags and per-workspace seed completion metadata |
 
 ```
 cd backend

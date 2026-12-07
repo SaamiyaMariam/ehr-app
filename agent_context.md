@@ -2,9 +2,11 @@
 
 > Current status: this historical handoff predates the completed billing modules
 > and private training workspaces. See `docs/BILLING_ARCHITECTURE.md` for the
-> current implementation. Public signup now creates an empty private practice
-> with all seven roles; existing records remain in the original practice.
-> Migration 014 must be applied before running the current API.
+> current implementation. Public signup creates a private practice with all
+> seven roles; optional sample patients/payers are controlled by
+> `SEED_SAMPLE_DATA_ON_SIGNUP=true`. Existing records remain in the original
+> practice. Apply all tracked migrations (currently through 015) before running
+> the current API.
 
 ## 1. Purpose of this document
 
